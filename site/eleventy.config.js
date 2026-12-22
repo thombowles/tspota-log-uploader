@@ -13,6 +13,16 @@ export default function (config) {
     }
   }
 
+  // For making certificate PDFs in the browser, loaded only when one is asked for.
+  for (const [source, name] of [
+    ["pdf-lib/dist/pdf-lib.min.js", "pdf-lib.min.js"],
+    ["@pdf-lib/fontkit/dist/fontkit.umd.min.js", "fontkit.umd.min.js"],
+    ["@fontsource/roboto/files/roboto-latin-400-normal.woff", "roboto-400.woff"],
+    ["@fontsource/roboto/files/roboto-latin-700-normal.woff", "roboto-700.woff"],
+  ]) {
+    config.addPassthroughCopy({ [`node_modules/${source}`]: `assets/pdf/${name}` });
+  }
+
   config.addFilter("contestDates", contestDates);
   config.addFilter("centralDate", central);
   config.addFilter("number", (n) => n.toLocaleString("en-US"));

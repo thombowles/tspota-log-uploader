@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tspota-registration",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/activations.json", "/activations.csv", "/admin", "/admin/*"]
+  },
+  // The same database as the log uploader. The contest dates come from it, and
+  // the weekly park update adds to the uploader's park list.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tspota-logs",
+      // The same id as in uploader/wrangler.jsonc.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+      // Kept apart from the uploader's own list of applied migrations.
+      "migrations_table": "d1_migrations_registration"
+    }
+  ],
+  // The weekly park update: Sundays at 08:00 UTC, 2 or 3 AM in Texas.
+  "triggers": { "crons": ["0 8 * * SUN"] },
+  "vars": {
+    // Used until the contest dates are set on the uploader's admin page. UTC.
+    "CONTEST_END_UTC": "2026-04-19 23:59:59"
+  },
+  "observability": { "enabled": true }
+}
