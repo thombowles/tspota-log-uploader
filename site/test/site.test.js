@@ -1,0 +1,60 @@
+// Run with `npm test`, which builds the site first.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { contestDates } from "../lib/dates.js";
+
+const root = new URL("..", import.meta.url).pathname;
+const out = join(root, "_site");
+const data = (name) => JSON.parse(readFileSync(join(root, "src/_data", `${name}.json`), "utf8"));
+const contest = data("contest");
+
+test("dates are shown in Texas time and UTC", () => {
+  const dates = contestDates({ startUtc: "2027-04-17T00:00:00Z", endUtc: "2027-04-19T00:00:00Z" });
+  assert.deepEqual(dates.start, { date: "Friday, April 16", time: "7:00 PM CDT", utc: "Saturday 4/17 00:00 UTC" });
+  assert.deepEqual(dates.end, { date: "Sunday, April 18", time: "7:00 PM CDT", utc: "Monday 4/19 00:00 UTC" });
+});
+
+// Easter Sunday as [month, day] (Gregorian calendar).
+function easter(year) {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return [Math.floor(n / 31), (n % 31) + 1];
+}
+
+// The About page's rule: third weekend of April, or the second when Easter
+// falls on the third. "Third weekend" is taken as the one with the third Saturday.
+test("the contest is on the weekend the About page promises", () => {
+  const firstSaturday = 7 - new Date(Date.UTC(contest.year, 3, 1)).getUTCDay();
+  let saturday = firstSaturday + 14;
+  const [month, day] = easter(contest.year);
+  if (month === 4 && day === saturday + 1) saturday -= 7;
+  assert.equal(new Date(contest.startUtc).getTime(), Date.UTC(contest.year, 3, saturday));
+  assert.equal(new Date(contest.endUtc).getTime(), Date.UTC(contest.year, 3, saturday + 2));
+});
+
+test("park references are well formed and unique", () => {
+  const refs = data("parks").map((park) => park.ref);
+  assert.equal(new Set(refs).size, refs.length);
+  for (const ref of refs) assert.match(ref, /^US-\d{4,5}$/);
+});
+
+test("every internal link and image leads somewhere", () => {
+  const pages = readdirSync(out, { recursive: true }).filter((file) => file.endsWith(".html"));
+  assert.ok(pages.length >= 11);
+  const read = (file) => readFileSync(join(out, file), "utf8");
+  const broken = [];
+  for (const page of pages) {
+    for (const [, link] of read(page).matchAll(/(?:href|src)="([/#][^"]*)"/g)) {
+      const [path, id] = link.split("#");
+      const target = path === "" ? page : path.endsWith("/") ? join(path, "index.html") : path;
+      if (!existsSync(join(out, target))) broken.push(`${page}: ${link}`);
+      else if (id && !read(target).includes(`id="${id}"`)) broken.push(`${page}: ${link}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+});

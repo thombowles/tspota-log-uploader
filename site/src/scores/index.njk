@@ -1,0 +1,64 @@
+---
+layout: text.njk
+title: Scores
+pageClass: wide
+---
+<p class="centered"><a class="button" href="/scores/certificate-download/">Download your certificate</a></p>
+
+{% for season in scores %}
+<section class="season">
+{% if season.top %}
+  <h2 id="top-{{ season.year }}">{{ season.year }} Top Scores</h2>
+  <div class="score-grid">
+    {% for group in season.top %}
+    <div>
+      <h3 id="top-{{ season.year }}-{{ loop.index }}">{{ group.category }}</h3>
+      <table>
+        <thead class="visually-hidden"><tr><th scope="col">Place</th><th scope="col">Station</th><th scope="col">Points</th></tr></thead>
+        <tbody>
+        {% for r in group.results %}
+        <tr><td>{{ r.place }}</td><td><strong>{{ r.call }}</strong>{% if r.class %} ({{ r.class }}){% endif %}{% if r.name %}<br><small>{{ r.name }}</small>{% endif %}</td><td class="num">{{ r.score | number }} pts</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% if season.certificates %}
+  <h2 id="all-{{ season.year }}">{{ season.year }} All Scores</h2>
+  <p>If your call is not on the Top Scores List, you can download your certificate in the <a href="/scores/certificate-download/">Certificate Download page</a> to see your score and place within your operating class along with any certificates earned.</p>
+{% endif %}
+{% if season.all %}
+  <details>
+    <summary>All {{ season.year }} scores</summary>
+    <div class="score-grid">
+      {% for group in season.all %}
+      <div>
+        <h3 id="all-{{ season.year }}-{{ loop.index }}">{{ group.category }}</h3>
+        <table>
+          <thead class="visually-hidden"><tr><th scope="col">Station</th><th scope="col">Points</th></tr></thead>
+          <tbody>
+          {% for r in group.results %}<tr><td>{{ r.call }}</td><td class="num">{{ r.score | number }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+{% endif %}
+{% if season.ranked %}
+  <h2 id="all-{{ season.year }}">{{ season.year }} Scores</h2>
+  <table class="ranked">
+    <thead><tr><th scope="col">Rank</th><th scope="col">Callsign</th><th scope="col">Park</th><th scope="col" class="num">Score</th></tr></thead>
+    <tbody>
+    {% for r in season.ranked %}<tr><td>{{ loop.index }}</td><td>{{ r.call }}</td><td>{{ r.parks | join(", ") }}</td><td class="num">{{ r.score | number }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if season.checkLogsOnly %}<p><strong>Logs received but not Cabrillo (check log only):</strong> {{ season.checkLogsOnly | join(", ") }}</p>{% endif %}
+  {% if season.hostCertificates %}<p><strong>K5LRK certificates:</strong> {{ season.hostCertificates | join(", ") }}</p>{% endif %}
+{% endif %}
+</section>
+{% endfor %}

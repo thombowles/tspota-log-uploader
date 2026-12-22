@@ -1,0 +1,6 @@
+{% macro embed(url, title, height) %}
+<div class="embed">
+  <iframe src="{{ url }}" title="{{ title }}" style="height: {{ height }}px"></iframe>
+  <p class="embed-help">Not loading? <a href="{{ url }}">Open it in its own page</a>.</p>
+</div>
+{% endmacro %}

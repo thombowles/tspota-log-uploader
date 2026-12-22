@@ -1,0 +1,178 @@
+[
+  {
+    "year": 2026,
+    "certificates": true,
+    "top": [
+      {
+        "category": "Single Operator (Hunter)",
+        "results": [
+          { "place": "1st", "call": "KK7IK", "score": 169 },
+          { "place": "2nd", "call": "AB3AI", "score": 149 },
+          { "place": "3rd", "call": "N6JVA", "score": 29 }
+        ]
+      },
+      {
+        "category": "Single Operator Texas Activator",
+        "results": [
+          { "place": "1st", "call": "KE5CW", "score": 17093 },
+          { "place": "2nd", "call": "KC4EEL", "score": 4960 },
+          { "place": "3rd", "call": "W1BBT", "score": 2180 }
+        ]
+      },
+      {
+        "category": "Multi-Op Multi-Transmitter Texas Activator",
+        "results": [
+          { "place": "1st", "call": "K5LRK", "score": 4546 },
+          { "place": "2nd", "call": "W5AW", "score": 3052 },
+          { "place": "3rd", "call": "WB5RDD", "score": 1816 }
+        ]
+      },
+      {
+        "category": "Multi-Op Single Transmitter Texas Activator",
+        "results": [
+          { "place": "1st", "call": "NZ5T", "score": 7120 },
+          { "place": "2nd", "call": "N5WF", "score": 342 },
+          { "place": "3rd", "call": "W5LVC", "score": 260 }
+        ]
+      },
+      {
+        "category": "Top QRP Scores",
+        "results": [
+          { "place": "1st", "call": "AI6YY", "score": 642 },
+          { "place": "2nd", "call": "W5ESE", "score": 425 },
+          { "place": "3rd", "call": "W5BCM", "score": 120 }
+        ]
+      }
+    ]
+  },
+  {
+    "year": 2025,
+    "top": [
+      {
+        "category": "Single Operator (Hunter)",
+        "results": [
+          { "place": "1st", "call": "AI5G", "score": 11, "name": "Mark Simpson" },
+          { "place": "2nd", "call": "VE2GT", "score": 8, "name": "Pierre Jolin" },
+          { "place": "2nd", "call": "KR8X", "score": 8, "name": "David B Strickland" },
+          { "place": "3rd", "call": "K5MAY", "score": 3, "name": "Dale A Hiatt" }
+        ]
+      },
+      {
+        "category": "Single Operator Texas Activator",
+        "results": [
+          { "place": "1st", "call": "KM5RF", "score": 4214, "name": "Maurice E W Martin" },
+          { "place": "2nd", "call": "KC4EEL", "score": 2795, "name": "Bentley L Parker" },
+          { "place": "3rd", "call": "N5DN", "score": 1847, "name": "Jeffrey N Peltier" }
+        ]
+      },
+      {
+        "category": "Multi-Op Multi-Transmitter Texas Activator",
+        "results": [
+          { "place": "1st", "call": "K5LRK", "score": 5168, "name": "Lake Area Amateur Radio Klub" },
+          { "place": "2nd", "call": "K5ECT", "score": 708, "name": "Ellis County Amateur Radio Club" },
+          { "place": "3rd", "call": "W5RRR", "score": 615, "name": "JSC Amateur Radio Club" }
+        ]
+      },
+      {
+        "category": "Multi-Op Single Transmitter Texas Activator",
+        "results": [
+          { "place": "1st", "call": "KG5LJZ", "score": 294, "name": "Jayant V \"JAY\" Ramakrishnan" }
+        ]
+      },
+      {
+        "category": "Top QRP Scores",
+        "results": [
+          { "place": "1st", "call": "W5ESE", "score": 461, "name": "Scott A Mc Mullen", "class": "SOTXP" },
+          { "place": "2nd", "call": "K5KTM", "score": 68, "name": "Kevin T Mullens", "class": "SOTXP" },
+          { "place": "3rd", "call": "W5BCM", "score": 36, "name": "Brandon C Munger", "class": "SOTXP" }
+        ]
+      }
+    ],
+    "all": [
+      {
+        "category": "Single Operator (Hunter)",
+        "results": [
+          { "call": "AI5G", "score": 11 },
+          { "call": "VE2GT", "score": 8 },
+          { "call": "KR8X", "score": 8 },
+          { "call": "K5MAY", "score": 3 }
+        ]
+      },
+      {
+        "category": "Single Operator Texas Activator",
+        "results": [
+          { "call": "KM5RF", "score": 4214 },
+          { "call": "KC4EEL", "score": 2795 },
+          { "call": "N5DN", "score": 1847 },
+          { "call": "KJ5IZS", "score": 1555 },
+          { "call": "W1BBT", "score": 1352 },
+          { "call": "N5NR", "score": 568 },
+          { "call": "AA5HK", "score": 524 },
+          { "call": "W5ESE", "score": 461 },
+          { "call": "W5ERX", "score": 263 },
+          { "call": "AB5SS", "score": 258 },
+          { "call": "KE5OBS", "score": 176 },
+          { "call": "KE4CPC", "score": 142 },
+          { "call": "K5VOP", "score": 83 },
+          { "call": "K5KTM", "score": 68 },
+          { "call": "W5IPR", "score": 48 },
+          { "call": "KE5KPC", "score": 44 },
+          { "call": "W5BCM", "score": 36 },
+          { "call": "K5MJP", "score": 21 }
+        ]
+      },
+      {
+        "category": "Multi-Op Multi-Transmitter Texas Activator",
+        "results": [
+          { "call": "K5LRK", "score": 5168 },
+          { "call": "K5ECT", "score": 708 },
+          { "call": "W5RRR", "score": 615 },
+          { "call": "WB5RDD", "score": 384 },
+          { "call": "KB5A", "score": 295 },
+          { "call": "W5LVC", "score": 223 },
+          { "call": "W5AUM", "score": 175 },
+          { "call": "W5AW", "score": 51 }
+        ]
+      },
+      {
+        "category": "Multi-Op Single Transmitter Texas Activator",
+        "results": [
+          { "call": "KG5LJZ", "score": 294 }
+        ]
+      }
+    ]
+  },
+  {
+    "year": 2024,
+    "ranked": [
+      { "call": "K5LRK", "parks": ["P093"], "score": 5110 },
+      { "call": "W5RRR", "parks": ["P100", "P043", "P013", "P097", "P007"], "score": 3180 },
+      { "call": "N5DN", "parks": ["P081"], "score": 1630 },
+      { "call": "KD3E", "parks": ["P054"], "score": 299 },
+      { "call": "KC4RRO", "parks": ["P043"], "score": 24 }
+    ],
+    "checkLogsOnly": ["KJ5ECA", "KG5VSR", "K5TER", "W5EUL", "WB5MET", "KI5UWK"],
+    "hostCertificates": ["KD3E", "KG5VSR"]
+  },
+  {
+    "year": 2023,
+    "ranked": [
+      { "call": "KD5KC", "parks": ["P051"], "score": 23666 },
+      { "call": "K5LRK", "parks": ["P093"], "score": 9554 },
+      { "call": "KI5MM", "parks": ["P067"], "score": 7951 },
+      { "call": "KB5A", "parks": ["P094"], "score": 2065 },
+      { "call": "N5DN", "parks": ["P017"], "score": 1670 },
+      { "call": "N5MHM", "parks": ["P081"], "score": 295 },
+      { "call": "KG5OIB", "parks": ["P056"], "score": 284 },
+      { "call": "WT5ARC", "parks": ["P079"], "score": 246 },
+      { "call": "W5LVC", "parks": ["P067"], "score": 180 },
+      { "call": "K5MEC", "parks": ["P016"], "score": 110 },
+      { "call": "K5KTM", "parks": ["P031"], "score": 100 },
+      { "call": "AF5MM", "parks": ["P081"], "score": 74 },
+      { "call": "KG5LRB", "parks": [], "score": 42 },
+      { "call": "VE2GT", "parks": [], "score": 9 },
+      { "call": "XE2N", "parks": [], "score": 4 },
+      { "call": "AC0E", "parks": [], "score": 1 }
+    ]
+  }
+]

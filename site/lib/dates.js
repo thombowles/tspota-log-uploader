@@ -1,0 +1,32 @@
+// Every date shown on the site is worked out from the two UTC times in
+// src/_data/contest.json, so the Texas and UTC versions cannot disagree.
+
+const format = (iso, timeZone, options) =>
+  new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(new Date(iso));
+
+const TEXAS = "America/Chicago";
+
+// "Friday, April 16"
+export const central = (iso) => format(iso, TEXAS, { weekday: "long", month: "long", day: "numeric" });
+
+// "7:00 PM CDT"
+const centralTime = (iso) =>
+  format(iso, TEXAS, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }).replace(/\u202f/g, " ");
+
+// "00:00"
+const utcTime = (iso) => format(iso, "UTC", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+function moment(iso) {
+  const weekday = format(iso, "UTC", { weekday: "long" });
+  const monthDay = format(iso, "UTC", { month: "numeric", day: "numeric" });
+  return {
+    date: central(iso),
+    time: centralTime(iso),
+    utc: `${weekday} ${monthDay} ${utcTime(iso)} UTC`,
+  };
+}
+
+export const contestDates = (contest) => ({
+  start: moment(contest.startUtc),
+  end: moment(contest.endUtc),
+});
