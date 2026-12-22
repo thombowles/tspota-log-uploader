@@ -21,7 +21,7 @@
   "triggers": { "crons": [] },
   "vars": {
     // Used until the contest dates are set on the uploader's admin page. UTC.
-    "CONTEST_END_UTC": "2026-04-19 23:59:59",
+    "CONTEST_END_UTC": "2027-04-18 23:59:59",
     // The admin pages moved to the log uploader; the old address leads there.
     "ADMIN_URL": "https://tspota-log-uploader.bowles-thomas.workers.dev/admin"
   },
