@@ -11,6 +11,7 @@
 
 import { handleAdmin } from './admin.js';
 import { activationsCsv, activationsJson } from './activations.js';
+import { secured, withinLimit } from './limits.js';
 import { listParks, updateParks } from './parks.js';
 import { register } from './registrations.js';
 import { UserError } from './errors.js';
@@ -24,12 +25,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return await handleAdmin(request, env, url);
+      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return secured(await handleAdmin(request, env, url));
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method === 'GET' && url.pathname === '/activations.json') return json(await activationsJson(env));
       if (request.method === 'GET' && url.pathname === '/activations.csv') return await activationsCsv(env);
       if (request.method === 'GET' && url.pathname === '/api/parks') return json(await listParks(env));
       if (request.method === 'POST' && url.pathname === '/api/register') {
+        if (!(await withinLimit(env.REGISTER_LIMIT, request, 'register'))) {
+          return json({ success: false, message: 'That was a lot of registrations in a short time. Please wait a minute and try again.' }, 429);
+        }
         return json(await register(env, await readForm(request)));
       }
       return json({ success: false, message: 'Not found' }, 404);

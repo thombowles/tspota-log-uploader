@@ -15,6 +15,7 @@
 
 import { handleAdmin } from './admin/index.js';
 import { cleanCallsign, pruneEventsStatement, recordEvent } from './events.js';
+import { secured, withinLimit } from './limits.js';
 import { photoFeed, publicPhoto } from './photos.js';
 import { contestWindow } from './settings.js';
 import { OPERATOR_CLASSES, POWER_MULTIPLIERS, readLog, scoreSubmission } from './scoring.js';
@@ -30,6 +31,9 @@ const MAX_REPORT_LENGTH = 2000;
 // open upload endpoint cannot be used to fill the database.
 const MAX_PENDING_BYTES = 40_000_000;
 const PENDING_HOURS = 24;
+// The free plan's database holds 500 MB. Photos stop first, so that they can
+// never leave a log without room.
+const MAX_STORED_BYTES = { photo: 300_000_000, log: 430_000_000 };
 
 const EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const CALLSIGN = /^[A-Z0-9/]{3,15}$/;
@@ -58,7 +62,7 @@ export default {
     const about = { kind: 'server-error', callsign: url.searchParams.get('callsign') || '', fileName: '' };
     try {
       if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
-        return await handleAdmin(request, env, url);
+        return secured(await handleAdmin(request, env, url));
       }
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method === 'GET' && url.pathname === '/photos.json') return await photoFeed(env, url);
@@ -67,21 +71,25 @@ export default {
       }
       if (url.pathname === '/api/files' && request.method === 'POST') {
         about.kind = 'upload-failed';
+        await checkLimit(env.UPLOAD_LIMIT, request, 'upload');
         about.fileName = cleanFileName(url.searchParams.get('name'));
         return json(await uploadFile(request, env, url));
       }
       if (url.pathname === '/api/submit' && request.method === 'POST') {
         about.kind = 'submit-failed';
+        await checkLimit(env.SUBMIT_LIMIT, request, 'submit');
         return json(await submit(request, env, about));
       }
       if (url.pathname === '/api/problem' && request.method === 'POST') {
         about.kind = '';
+        await checkLimit(env.SUBMIT_LIMIT, request, 'problem');
         return json(await browserProblem(request, env));
       }
       return json({ success: false, message: 'Not found' }, 404);
     } catch (error) {
       if (error instanceof UserError) {
-        if (about.kind) await recordEvent(env, { ...about, message: error.message });
+        // Not when over the limit: a flood should cost no database writes.
+        if (about.kind && error.status !== 429) await recordEvent(env, { ...about, message: error.message });
         return json({ success: false, message: error.message }, error.status);
       }
       console.error(error);
@@ -90,6 +98,11 @@ export default {
     }
   },
 };
+
+async function checkLimit(limiter, request, what) {
+  if (await withinLimit(limiter, request, what)) return;
+  throw new UserError('That was a lot of requests in a short time. Please wait a minute and try again.', 429);
+}
 
 // The form is on another address, so its page needs permission to use /api/.
 // The admin pages never get this.
@@ -143,6 +156,7 @@ async function uploadFile(request, env, url) {
 
   const text = await readBody(request, limit);
   if (text === null) throw new UserError(tooLarge, 413);
+  await checkRoom(env, kind);
 
   let errors = null;
   let qsos = null;
@@ -169,6 +183,14 @@ async function uploadFile(request, env, url) {
     throw new UserError('The uploader is busy right now. Please try again in a little while.', 503);
   }
   return { success: true, id, name, errors: errors ? JSON.parse(errors) : [] };
+}
+
+async function checkRoom(env, kind) {
+  const stored = await env.DB.prepare('SELECT COALESCE(SUM(size), 0) AS bytes FROM files').first();
+  if (stored.bytes <= MAX_STORED_BYTES[kind]) return;
+  throw new UserError(kind === 'photo'
+    ? 'There is no room for more photos right now. Please email us, so we can make room, and try again later.'
+    : 'There is no room for more logs right now. Please email us, so we can make room, and try again later.', 503);
 }
 
 async function submit(request, env, about) {
@@ -216,12 +238,14 @@ async function submit(request, env, about) {
   }
 
   const marks = fileIds.map(() => '?').join(',');
-  const [parkRows, settingRows, fileRows] = await env.DB.batch([
+  const [parkRows, settingRows, fileRows, earlierRows] = await env.DB.batch([
     env.DB.prepare('SELECT reference FROM parks'),
     env.DB.prepare('SELECT key, value FROM settings'),
     env.DB
       .prepare(`SELECT id, kind, name, errors, qsos FROM files WHERE submission_id IS NULL AND id IN (${marks})`)
       .bind(...fileIds),
+    env.DB.prepare('SELECT email, contest_year FROM submissions WHERE callsign = ? ORDER BY submitted_at DESC, rowid DESC LIMIT 1')
+      .bind(callsign),
   ]);
 
   const filesById = new Map(fileRows.results.map((row) => [row.id, row]));
@@ -283,11 +307,15 @@ async function submit(request, env, about) {
     pruneEventsStatement(env),
   ]);
   if (inserted.meta.changes !== 1) throw new UserError(FILES_GONE, 409);
+  // Anyone can type any callsign, so say so when a different person seems to
+  // have replaced a station's entry. The earlier one is still there.
+  const earlier = earlierRows.results[0];
+  const otherEmail = earlier?.contest_year === year && earlier.email.toLowerCase() !== email.toLowerCase();
   await recordEvent(env, {
     kind: 'submitted',
     callsign,
     message: `Score ${score.totalScore}: ${score.totalValidQsos} valid and ${score.invalidQsos.length} invalid QSOs, `
-      + `${logRows.length} log(s), ${photoRows.length} photo(s)`,
+      + `${logRows.length} log(s), ${photoRows.length} photo(s)${otherEmail ? '. Email differs from the entry it replaces' : ''}`,
   });
 
   return { success: true, message: 'Log files processed successfully', overallScore: score };

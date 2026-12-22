@@ -17,7 +17,8 @@ let env;
 
 before(async () => {
   platform = await getPlatformProxy({ configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)), persist: false });
-  env = { ...platform.env, ADMIN_PASSWORD: 'correct horse' };
+  // The tests ask for more than a visitor would, so the limits are off except where tested.
+  env = { ...platform.env, ADMIN_PASSWORD: 'correct horse', CERTIFICATE_LIMIT: undefined, ADMIN_LIMIT: undefined };
   for (const path of ['../../uploader/migrations/', '../migrations/']) {
     const folder = new URL(path, import.meta.url);
     for (const name of fs.readdirSync(folder).sort()) {

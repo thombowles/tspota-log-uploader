@@ -25,5 +25,13 @@
     // Working this station earns the 5-point bonus.
     "HOST_CALLSIGN": "K5LRK"
   },
+  // Old versions must not stay reachable at addresses of their own.
+  "preview_urls": false,
+  // For each visitor, a minute. See src/limits.js.
+  "ratelimits": [
+    { "name": "UPLOAD_LIMIT", "namespace_id": "7301", "simple": { "limit": 120, "period": 60 } },
+    { "name": "SUBMIT_LIMIT", "namespace_id": "7302", "simple": { "limit": 15, "period": 60 } },
+    { "name": "ADMIN_LIMIT", "namespace_id": "7303", "simple": { "limit": 600, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

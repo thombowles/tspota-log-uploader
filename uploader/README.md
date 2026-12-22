@@ -240,6 +240,32 @@ been measured on Cloudflare itself. If a log is too large for the limit the
 upload fails with a Cloudflare error; the remedies are to split the log into
 smaller files, or to move to the paid plan, which raises the limit.
 
+Photos are refused once 300 MB of files are stored and logs at 430 MB
+(`MAX_STORED_BYTES` in `src/index.js`), so the database never fills up entirely
+and photos can never leave a log without room.
+
+## Protection against abuse
+
+Anyone can use the form, so each visitor may upload 120 files, submit 15 entries
+and report 15 problems a minute, and about ten wrong admin passwords close the
+admin pages to that visitor for a minute. The numbers are under `ratelimits` in
+`wrangler.jsonc`. Cloudflare counts roughly, and separately in each of its
+locations.
+
+Anyone can also type any callsign. When an entry replaces one sent from a
+different email address, Activity says so, and the earlier entry is still there.
+
+## Undoing a mistake in the data
+
+Cloudflare can put the database back to any minute of the last 7 days (30 on the
+paid plan). It puts back everything, for all three Workers, so entries and
+registrations that arrived since are lost. Download the CSVs first. For the time
+just before the mistake, in UTC:
+
+```bash
+npx wrangler d1 time-travel restore tspota-logs --timestamp=2027-04-20T15:30:00Z
+```
+
 ## Differences from the Apps Script version
 
 Scoring is meant to be identical, quirks included (see below).
