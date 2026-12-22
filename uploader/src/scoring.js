@@ -1,9 +1,9 @@
 // Contest rules: QSO validation, duplicate detection and scoring.
 //
 // This is a port of validateQso / isDuplicateQso / calculateOverallScore from
-// the Apps Script version (apps-script/log-uploader/Code.gs) and is meant to give the
-// same result for the same files. test/golden.test.js compares the two.
-// Rule changes belong here, but expect that test to need updating with them.
+// the Apps Script version (apps-script/log-uploader/Code.gs) and gives the same
+// result for the same files, apart from the rule changes listed in the README.
+// test/golden.test.js compares the two and names each difference.
 
 import { adifFileErrors, parseADIF } from './adif.js';
 
@@ -33,12 +33,13 @@ const FIELDS = [
   'sig_info', 'my_sig_info', 'app_n1mm_exchange1', 'comment',
 ];
 
-// A park reference as it appears in free text: US-3051 or US3051.
-// Only four digits are read, so US-13588 is seen as US-1358. See README.
-const PARK_IN_TEXT = /US-?\d{4}/i;
+// A park reference as it appears in free text: US-3051, US3051 or US-13588.
+// In a longer run of digits, such as US305120260418, the first four are the park.
+const PARK_IN_TEXT = /US-?(?:\d{5}(?!\d)|\d{4})/i;
+const PARK_WITH_HYPHEN = /US-(?:\d{5}(?!\d)|\d{4})/i;
 const PARK_FORMAT = /US-\d{4}/;
 // POTA-style file names: K5ABC@US-3051-20260418.adi
-const FILE_NAME = /([a-zA-Z0-9\-\/]+)@(US-?\d{4}).*(?:\.adi|\.adif)/i;
+const FILE_NAME = /([a-zA-Z0-9\-\/]+)@(US-?(?:\d{5}(?!\d)|\d{4})).*(?:\.adi|\.adif)/i;
 
 function withHyphen(park) {
   return park.includes('-') ? park : `${park.slice(0, 2)}-${park.slice(2)}`;
@@ -139,8 +140,8 @@ export function scoreSubmission(input) {
       const reasons = [];
 
       // Logs from WSJT-X and others carry the worked park only in the comment.
-      if (!qso.sig_info || !/US-\d{4}/i.test(qso.sig_info)) {
-        const match = (qso.comment || '').match(/US-\d{4}/i);
+      if (!qso.sig_info || !PARK_WITH_HYPHEN.test(qso.sig_info)) {
+        const match = (qso.comment || '').match(PARK_WITH_HYPHEN);
         if (match) qso.sig_info = match[0].toUpperCase();
       }
       // An activator's park can come from the file name when the log lacks it.
@@ -249,7 +250,8 @@ export function scoreSubmission(input) {
     }
   }
 
-  const activatorMultiParkBonus = isActivator && parksActivated.size >= 3;
+  // The rules say "more than three (3) parks".
+  const activatorMultiParkBonus = isActivator && parksActivated.size > 3;
   if (activatorMultiParkBonus) totalBonusPoints += 50;
 
   const photoReportBonus = Boolean(isActivator && input.hasPhoto && input.activationReport);
