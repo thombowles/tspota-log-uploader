@@ -269,7 +269,16 @@ npx wrangler d1 time-travel restore tspota-logs --timestamp=2027-04-20T15:30:00Z
 
 ## Differences from the Apps Script version
 
-Scoring is meant to be identical, quirks included (see below).
+Scoring is identical, quirks included (see below), except for two corrections
+Tom asked for in December 2026. The results for 2023 to 2026 were not changed.
+
+- Park numbers can have five digits, such as `US-13588`. The Apps Script version
+  read only the first four.
+- The 50 points for activating parks start at four parks, because the rules say
+  "more than three (3) parks". The Apps Script version gave them at three. The
+  50 points for working the same activator still start at three parks.
+
+Other differences:
 
 - A QSO with no date or time is listed under invalid QSOs as "Unknown time".
   The Apps Script version prints the time of submission there.
@@ -286,12 +295,10 @@ Scoring is meant to be identical, quirks included (see below).
 
 These are behaviours of the Apps Script version that look unintended. They are
 reproduced here so both versions give the same scores, and each is pinned by a
-case in `test/fixtures/golden.json`. To change one, change it in `Code.gs` and
-in `src/scoring.js`, then run `npm run golden`.
+case in `test/fixtures/golden.json`. To change one, change it in
+`src/scoring.js` and name the difference under `CHANGED` in
+`test/golden.test.js`.
 
-- Park references are read as `US-` plus four digits, so a five-digit
-  reference such as `US-13588` is read as `US-1358`. A five-digit contest park
-  can therefore never be credited, as a park worked or a park activated.
 - Every QSO takes its duplicate slot (band, mode, station, park), including a
   QSO rejected for another reason. A later, otherwise good contact with the
   same station is then rejected as a duplicate.

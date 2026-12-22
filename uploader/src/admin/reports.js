@@ -84,7 +84,7 @@ const REPORTS = {
         ...award('K5LRK Special Event Certificate', (s) => s.k5lrk_bonus, () => 'Worked K5LRK'),
         ...award('Activate 5 Parks Certificate', ...parks('parks_activated')),
         ...award('Work 5 Parks Certificate', ...parks('parks_worked')),
-        ...award('Multiple Parks Bonus', (s) => s.multi_park_bonus, () => 'Three or more parks'),
+        ...award('Multiple Parks Bonus', (s) => s.multi_park_bonus, () => 'Activated more than three parks, or worked one station in three'),
       ];
     },
     columns: [CALLSIGN, { name: 'Email', value: (s) => s.email }, { name: 'Earned by', value: (s) => s.detail }],
