@@ -35,10 +35,12 @@ These live outside this site and need their own yearly update:
 | --- | --- |
 | Contact details, links, addresses of the embedded forms | `src/_data/site.json` |
 | Menu | `src/_data/nav.json` |
-| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/`; smaller copies are made by the build |
+| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
 | Redirects from old addresses | `src/_redirects` |
 | Caching, and what pages may load from other addresses | `lib/headers.js` |
+
+The build makes the smaller copies of the home page photos that visitors get.
 
 Pages may only load from this site and the addresses in `site.json`. Something
 new from elsewhere, such as an embedded video, is blocked until it is allowed in
