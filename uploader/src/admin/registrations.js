@@ -42,10 +42,11 @@ export async function registrationsPage(env, url) {
 ${table([
     ...SHEET_COLUMNS,
     {
-      name: '',
+      name: 'Remove',
       html: (r) => `<form method="post" action="/admin/registrations/remove">
 <input type="hidden" name="year" value="${year}"><input type="hidden" name="callsign" value="${escapeHtml(r.callsign)}">
-<button type="submit" aria-label="Remove ${escapeHtml(r.callsign)}">Remove</button></form>`,
+<details><summary aria-label="Remove ${escapeHtml(r.callsign)}">Remove</summary><p>This can't be undone.</p>
+<button type="submit">Yes, remove ${escapeHtml(r.callsign)}</button></details></form>`,
     },
   ], rows, 'No registrations yet.')}
 <h2>Import from the spreadsheet</h2>

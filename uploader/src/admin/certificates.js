@@ -26,7 +26,7 @@ ${table([
     { name: 'Results from', value: (y) => y.source },
     { name: 'Certificates open', value: (y) => (open.includes(y.year) ? 'Yes' : 'No') },
     {
-      name: '',
+      name: 'Change',
       html: ({ year }) => `<form method="post" action="/admin/certificates/year"><input type="hidden" name="year" value="${year}">
 <button type="submit" name="open" value="${open.includes(year) ? 0 : 1}">${open.includes(year) ? 'Close' : 'Open'} ${year}</button></form>`,
     },
