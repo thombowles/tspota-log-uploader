@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('Style'); ?>
+</head>
+<body>
+  <!-- <h1>TSPOTA Log Upload</h1> -->
+  <form id="logForm">
+    <div>
+      <label for="callsign">Station Callsign:</label>
+      <input type="text" id="callsign" name="callsign" required style="text-transform: uppercase">
+      <!-- <input type="text" id="callsign" name="callsign" value="KE5CW" required style="text-transform: uppercase"> -->
+    </div>
+    <!-- Replace your existing email div -->
+    <div>
+      <label for="email">Email Address:</label>
+      <input type="email" 
+            id="email" 
+            name="email" 
+            required 
+            pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+            title="Please enter a valid email address (e.g., user@domain.com)">
+    </div>
+    <div>
+      <label for="operatorClass">Operator Class:</label>
+      <select id="operatorClass" name="operatorClass" required>
+          <option value="">Select Operator Class</option>
+          <option value="SOTXP">SOTXP (Activator) – Single Operator Texas State Park </option>
+          <option value="MSTXP">MSTXP (Activator) – Multi-operator Single transmitter Texas State Park</option>
+          <option value="MMTXP">MMTXP (Activator) – Multi-operator Multiple transmitter</option>
+          <option value="SO">SO – (Hunter) Single Operator</option>
+       </select>
+    </div>
+    <div>
+      <label for="powerClass">Power Class:</label>
+      <select id="powerClass" name="powerClass" required>
+        <option value="">Select Power Class</option>
+        <option value="QRP">QRP (</= 5w CW/Digital, </= 10w Voice)</option>
+        <option value="LOW">LOW (</= 150 Watts)</option>
+        <option value="HIGH">HIGH (> 150 Watts)</option>
+      </select>
+    </div>
+    <div id="clubCallsignDiv" style="display: none;">
+      <label for="clubCallsign">Club Callsign for Aggregate Award (Optional):</label>
+      <input type="text" 
+             id="clubCallsign" 
+             name="clubCallsign" 
+             style="text-transform: uppercase"
+             pattern="[A-Z]{1,2}[0-9][A-Z]{1,3}"
+             title="Enter a valid amateur radio callsign (e.g., W1AW, KE5CW)">
+    </div>
+    <div class="bonus-section">
+      <div class="bonus-header">
+        <h3>Photo & Activation Report Bonus</h3>
+        <p class="bonus-explanation">Submit one or more photos and an activation report to earn 50 bonus points!</p>
+      </div>
+      <div id="photoDiv" style="display: none;">
+        <!-- <label>Photo Upload:</label> -->
+        <div id="photo-drop-zone" class="drop-zone">
+          <p>Drag and drop photos here</p>
+          <p>or</p>
+          <p><button type="button" id="select-photos-btn">Select Photos</button></p>
+          <input type="file" id="photo" name="photo" accept="image/*" multiple style="display: none;">
+        </div>
+        <div id="selected-photos" class="selected-photos">
+          <ul></ul>
+        </div>
+      </div>
+      <div id="activationReportDiv" style="display: none;">
+        <label for="activationReport">Activation Report (2000 characters max):</label>
+        <p class="field-description">Please provide a brief description of your park activation experience and any notable contest highlights.</p>
+        <div class="textarea-container">
+          <textarea id="activationReport" name="activationReport" maxlength="2000"></textarea>
+          <span id="charCount" class="char-count">2000 characters remaining</span>
+        </div>
+      </div>
+    </div>
+
+
+      <label for="adifFiles">ADIF Files:</label>
+      <div id="drop-zone" class="drop-zone">
+        <p>Drag and drop ADIF files here</p>
+        <p>or</p>
+        <p><button type="button" id="select-files-btn">Select Files</button></p>
+        <input type="file" id="adifFiles" name="adifFiles" accept=".adi,.adif" multiple required style="display: none;">
+      </div>
+      <div id="selected-files" class="selected-files">
+        <ul></ul>
+      </div>
+    </div>
+    <button type="submit" id="submitButton">Submit Log</button>
+  </form>
+
+  <div id="output">
+    </div>
+
+  <?!= include('JavaScript'); ?>
+</body>
+</html>

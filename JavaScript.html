@@ -1,0 +1,702 @@
+<script>
+  // Add DOMContentLoaded event listener to initialize field visibility
+  document.addEventListener('DOMContentLoaded', function() {
+    // Get elements
+    const callsignField = document.getElementById('callsign');
+    const clubCallsignField = document.getElementById('clubCallsign');
+    const emailField = document.getElementById('email');
+    
+    // Uppercase function
+    function makeUppercase(e) {
+      e.target.value = e.target.value.toUpperCase().replace(/\s/g, '');
+    }
+
+    // Email validation
+    function validateEmail(email) {
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      return emailRegex.test(email);
+    }
+
+    // Callsign validation
+    function validateCallsign(callsign) {
+      const callsignRegex = /^[A-Z]{1,2}[0-9][A-Z]{1,3}$/;
+      return callsignRegex.test(callsign);
+    }
+
+    // Prevent spaces in callsign field
+    callsignField.addEventListener('keydown', function(e) {
+      if (e.key === ' ' || e.keyCode === 32) {
+        e.preventDefault();
+      }
+    });
+
+    // Add event listeners for uppercase and space removal
+    callsignField.addEventListener('input', makeUppercase);
+    callsignField.addEventListener('blur', makeUppercase);
+    clubCallsignField.addEventListener('input', makeUppercase);
+    clubCallsignField.addEventListener('blur', makeUppercase);
+
+    // Real-time email validation
+    emailField.addEventListener('input', function(e) {
+      if (!validateEmail(e.target.value) && e.target.value.length > 0) {
+        e.target.setCustomValidity('Please enter a valid email address');
+      } else {
+        e.target.setCustomValidity('');
+      }
+    });
+
+    // Real-time club callsign validation
+    clubCallsignField.addEventListener('input', function(e) {
+      const value = e.target.value;
+      if (value.length > 0 && !validateCallsign(value)) {
+        e.target.setCustomValidity('Please enter a valid club callsign (e.g., W1AW)');
+      } else {
+        e.target.setCustomValidity('');
+      }
+    });
+
+    // Form submission validation
+    document.getElementById('logForm').addEventListener('submit', function(event) {
+      const email = emailField.value;
+      const clubCallsign = clubCallsignField.value;
+
+      // Validate email
+      if (!validateEmail(email)) {
+        event.preventDefault();
+        emailField.setCustomValidity('Please enter a valid email address');
+        emailField.reportValidity();
+        return;
+      }
+
+      // Validate club callsign if provided
+      if (clubCallsign.length > 0 && !validateCallsign(clubCallsign)) {
+        event.preventDefault();
+        clubCallsignField.setCustomValidity('Please enter a valid amateur radio callsign');
+        clubCallsignField.reportValidity();
+        return;
+      }
+    });
+  });
+  
+  // Add an event listener to the form for submission
+  document.getElementById('logForm').addEventListener('submit', handleFormSubmit);
+
+  // Add an event listener to the operatorClass dropdown to show/hide conditional fields
+  document.getElementById('operatorClass').addEventListener('change', handleOperatorClassChange);
+
+  // Function to handle form submission
+  function handleFormSubmit(event) {
+    event.preventDefault(); // Prevent default form submission
+    event.stopPropagation(); // Stop event bubbling
+
+    // Disable the submit button and show a loading message
+    document.getElementById('submitButton').disabled = true;
+    document.getElementById('output').innerHTML = 'Processing. Please wait...';
+
+      // Log the start of processing
+      console.log("Starting form submission");
+
+    // Get the form data
+    var formData = {
+      callsign: document.getElementById('callsign').value,
+      email: document.getElementById('email').value,
+      operatorClass: document.getElementById('operatorClass').value,
+      powerClass: document.getElementById('powerClass').value,
+      clubCallsign: document.getElementById('clubCallsign').value,
+      activationReport: document.getElementById('activationReport').value
+    };
+
+    // Log form data
+    console.log("Form data:", formData);
+    
+    // Get the uploaded files
+    var fileInput = document.getElementById('adifFiles');
+    var files = fileInput.files;
+    var fileBlobs = [];
+
+    // Convert each file to a Base64 string
+    var filePromises = [];
+    for (var i = 0; i < files.length; i++) {
+      // console.log("converting file to base64");
+      filePromises.push(fileToBase64(files[i]));
+    }
+
+    // Handle photo uploads (if applicable)
+    var photoInput = document.getElementById('photo');
+    // In the handleFormSubmit function in your JavaScript
+    if (photoInput.files.length > 0) {
+      console.log("Number of photos selected:", photoInput.files.length);
+      for (var i = 0; i < photoInput.files.length; i++) {
+        var photoBlob = photoInput.files[i];
+        console.log("Processing photo:", photoBlob.name);
+        formData.photoUrls = formData.photoUrls || [];
+        formData.photoUrls.push(photoBlob.name);
+        filePromises.push(fileToBase64(photoBlob));
+      }
+    }
+
+    // Save originalFilenames
+    var originalFilenames = [];
+    for (var i = 0; i < files.length; i++) {
+      originalFilenames.push(files[i].name);
+      // console.log(originalFilenames);
+    }
+
+    // Add originalFilenames to formData to be sent to server-side
+    formData.originalFilenames = originalFilenames;
+    console.log("Original filenames:", formData.originalFilenames);
+
+    // Process all files
+    Promise.all(filePromises)
+      .then(function(base64Strings) {
+        console.log("All files converted to Base64");
+        
+        // Call server function with clear success/failure handlers
+        google.script.run
+          .withSuccessHandler(function(response) {
+            console.log("Server response received:", response);
+            response = JSON.parse(response);
+            onSuccess(response);
+          })
+          .withFailureHandler(function(error) {
+            console.error("Server error:", error);
+            onFailure(error);
+          })
+          .processLogSubmissions(formData, base64Strings);
+      })
+      .catch(function(error) {
+        console.error("File processing error:", error);
+        onFailure(error);
+      });
+}
+
+  // Helper function to convert a File object to a Base64 string
+  function fileToBase64(file) {
+    return new Promise(function(resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function() {
+        resolve(reader.result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Function to handle changes in the operatorClass dropdown
+  function handleOperatorClassChange() {
+    var operatorClass = document.getElementById('operatorClass').value;
+    var bonusSection = document.querySelector('.bonus-section');
+    var clubCallsignDiv = document.getElementById('clubCallsignDiv');
+    var photoDiv = document.getElementById('photoDiv');
+    var activationReportDiv = document.getElementById('activationReportDiv');
+
+    // Show/hide bonus section and its contents based on operator class
+    if (bonusSection) {
+      var isActivator = ['SOTXP', 'MSTXP', 'MMTXP'].includes(operatorClass);
+      bonusSection.style.display = isActivator ? 'block' : 'none';
+      
+      if (isActivator) {
+        photoDiv.style.display = 'block';
+        activationReportDiv.style.display = 'block';
+      }
+    }
+
+    // Handle club callsign div separately as it's not part of the bonus section
+    if (clubCallsignDiv) {
+      clubCallsignDiv.style.display = isActivator ? 'block' : 'none';
+    }
+  }
+
+  function onSuccess(response) {
+    // First clear any existing output
+    document.getElementById('output').innerHTML = '';
+    
+    console.log("Received server response:", response);
+
+    // Clear form fields only if the response was successful
+    if (response && response.success) {
+        // Clear text inputs
+        document.getElementById('callsign').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('clubCallsign').value = '';
+        document.getElementById('activationReport').value = '';
+
+        // Reset select elements to first option
+        document.getElementById('operatorClass').selectedIndex = 0;
+        document.getElementById('powerClass').selectedIndex = 0;
+
+        // Clear file inputs (need to create new input elements due to security restrictions)
+        const adifInput = document.getElementById('adifFiles');
+        adifInput.value = '';
+
+        // Clear photo input and list
+        const photoInput = document.getElementById('photo');
+        photoInput.value = '';
+        const selectedPhotosList = document.querySelector('#selected-photos ul');
+        if (selectedPhotosList) {
+            selectedPhotosList.innerHTML = '';
+        }
+
+        // Reset the photo drop zone to original state
+        const photoDropZone = document.getElementById('photo-drop-zone');
+        if (photoDropZone) {
+            photoDropZone.classList.remove('dragover');
+        }
+
+        // Clear the selected files list display
+        const selectedFilesList = document.querySelector('#selected-files ul');
+        if (selectedFilesList) {
+            selectedFilesList.innerHTML = '';
+        }
+
+        // Reset the drop zone to original state
+        const dropZone = document.getElementById('drop-zone');
+        if (dropZone) {
+            dropZone.classList.remove('dragover');
+        }
+
+        // Trigger the operator class change handler to reset conditional field visibility
+        handleOperatorClassChange();
+
+        // Add success message
+        const successMessage = document.createElement('div');
+        successMessage.className = 'success-message';
+        successMessage.textContent = 'Log submission successful!';
+        document.getElementById('output').insertBefore(successMessage, document.getElementById('output').firstChild);
+        
+        // Optionally remove the success message after a few seconds
+        // setTimeout(() => {
+        //     successMessage.remove();
+        // }, 5000);
+      }
+
+      // Validate response structure
+      if (!response || !response.success) {
+          console.error("Invalid response:", response);
+          document.getElementById('output').innerHTML = 'Error: Invalid response from server';
+          document.getElementById('submitButton').disabled = false;
+          return;
+      }
+
+    if (!response.overallScore) {
+        console.error("Missing score data:", response);
+        document.getElementById('output').innerHTML = 'Error: Missing score data';
+        document.getElementById('submitButton').disabled = false;
+        return;
+    }
+
+    // Re-enable submit button
+    document.getElementById('submitButton').disabled = false;
+
+    // Get score data
+    const score = response.overallScore;
+
+    // Create text-based summary
+    let summaryText = `TSPOTA Log Submission Results\n`;
+    summaryText += `=============================\n`;
+
+    // Total Score
+    summaryText += `TOTAL SCORE: ${score.totalScore}\n\n`;
+    
+    // Basic Information
+    summaryText += `Operator Class: ${score.operatorClass}\n\n`;
+
+    // QSO Statistics
+    summaryText += `---------------\n`;
+    summaryText += `QSO Statistics:\n`;
+    summaryText += `---------------\n`;
+    summaryText += `CW QSOs: ${score.cwQsos}\n`;
+    summaryText += `Phone QSOs: ${score.phoneQsos}\n`;
+    summaryText += `Digital QSOs: ${score.digitalQsos}\n`;
+    summaryText += `Total Valid QSOs: ${score.totalValidQsos}\n`;
+    summaryText += `QSO Points: ${score.qsoPoints}\n`;
+    // Add list of parks worked if available
+    if (score.parksWorkedList && score.parksWorkedList.length > 0) {
+    summaryText += `Worked Parks: ${score.parksWorkedList.join(', ')}\n`;
+    }
+    // Add parks activated list for activators
+    if (score.operatorClass !== 'SO') {
+      if (score.parksActivatedList && score.parksActivatedList.length > 0) {
+          summaryText += `Activated Parks: ${score.parksActivatedList.join(', ')}\n\n`;
+      } else summaryText += `\n`;
+    }
+
+    // Parks Information
+    summaryText += `------------\n`;
+    summaryText += `Multipliers:\n`;
+    summaryText += `------------\n`;
+    summaryText += `Power Class: ${score.powerClass} (${score.powerMultiplier}x multiplier)\n`;
+    summaryText += `Worked Parks Multiplier: ${score.parksWorkedMultiplier}\n`;
+    // Add parks activated info for activators
+    if (score.operatorClass !== 'SO') {
+        summaryText += `Activated Parks Multiplier: ${score.parksActivatedMultiplier}\n`;
+    }
+
+    summaryText += '\n';
+
+    // Bonus Points
+    summaryText += `------------—\n`;
+    summaryText += `Bonus Points:\n`;
+    summaryText += `------------—\n`;
+    summaryText += `K5LRK Bonus: ${score.k5lrkBonus ? '+5' : '0'}\n`;
+    summaryText += `Activate-3-Parks Bonus: ${score.activatorMultiParkBonus ? '+50' : '0'}\n`;
+    summaryText += `Work-Activator-In-3-Parks Bonus: ${score.hunterMultiParkBonus ? '+50' : '0'}\n`;
+    if (score.hunterMultiParkBonus) {
+      summaryText += `   Worked ${score.hunterBonusActivator.call} in ${score.hunterBonusActivator.parks[0]},${score.hunterBonusActivator.parks[1]},${score.hunterBonusActivator.parks[2]}\n`;
+    }
+    summaryText += `Photo/Report Bonus: ${score.photoReportBonus ? '+50' : '0'}\n`;
+    summaryText += `Total Bonus Points: ${score.totalBonusPoints}\n\n`;
+
+    // File Errors (add this before Invalid QSOs section)
+    if (score.errors && score.errors.length > 0) {
+            summaryText += `------------\n`;
+            summaryText += `File Errors:\n`;
+            summaryText += `------------\n`;
+            score.errors.forEach(error => {
+                if (error.fileError) {
+                    summaryText += `File: ${error.fileName}\n`;
+                    error.errors.forEach(err => {
+                        summaryText += `- ${err}\n`;
+                    });
+                    summaryText += '\n';
+                }
+          });
+    }
+
+
+    // Invalid QSOs
+    if (score.invalidQsos && score.invalidQsos.length > 0) {
+        summaryText += `-------------\n`;
+        summaryText += `Invalid QSOs:\n`;
+        summaryText += `-------------\n`;
+        score.invalidQsos.forEach(qso => {
+            summaryText += `${new Date(qso.timestamp).toISOString().replace('T', ' ').slice(0, 19)}Z | `;
+            summaryText += `Call:${qso.qso.call} | Mode:${qso.qso.mode} | Band:${qso.qso.band}`;
+            if (qso.qso.freq) summaryText += ` | ${qso.qso.freq}MHz`;
+            if (qso.qso.my_sig_info) summaryText += ` | My Park:${qso.qso.my_sig_info}`;
+            if (qso.qso.sig_info) summaryText += ` | Their Park:${qso.qso.sig_info}`;
+            summaryText += `\n ${qso.errors.join(', ')}\n\n`;
+        });
+    }
+
+    // Create output container
+    const outputContainer = document.createElement('div');
+    outputContainer.className = 'output-container';
+
+    // Create copy button first
+    const copyButton = document.createElement('button');
+    copyButton.textContent = 'Copy Results to Clipboard';
+    copyButton.className = 'copy-button';
+    
+    // Create textarea
+    const textarea = document.createElement('textarea');
+    textarea.value = summaryText;
+    textarea.readOnly = true;
+    textarea.className = 'score-output';
+
+    // Function to resize textarea
+    function resizeTextarea() {
+        textarea.style.height = 'auto';
+        textarea.style.height = textarea.scrollHeight + 'px';
+    }
+
+    // Add copy functionality
+    copyButton.onclick = () => {
+        textarea.select();
+        document.execCommand('copy');
+        copyButton.textContent = 'Copied!';
+        setTimeout(() => {
+            copyButton.textContent = 'Copy Results to Clipboard';
+        }, 2000);
+    };
+
+    // Add elements to container
+    outputContainer.appendChild(copyButton);
+    outputContainer.appendChild(textarea);
+
+    // Add to output
+    document.getElementById('output').appendChild(outputContainer);
+
+    // Initial resize
+    resizeTextarea();
+  }
+
+  // Function to handle server-side errors
+  function onFailure(error) {
+    // Re-enable the submit button and display the error message
+    document.getElementById('submitButton').disabled = false;
+    document.getElementById('output').innerHTML = 'Error: ' + error.message;
+  }
+
+  // ADIF FILE DROP-ZONE
+  document.addEventListener('DOMContentLoaded', function() {
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('adifFiles');
+    const selectButton = document.getElementById('select-files-btn');
+    const selectedFilesList = document.querySelector('#selected-files ul');
+
+    // Prevent defaults on window, document, and drop zone
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        window.addEventListener(eventName, preventDefaults, false); // Add window listener
+        document.addEventListener(eventName, preventDefaults, false); // Replace document.body
+        dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    // Highlight drop zone
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, unhighlight, false);
+    });
+
+    // Handle dropped files
+    dropZone.addEventListener('drop', handleDrop, false);
+
+    // Handle click to select files
+    selectButton.addEventListener('click', () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', handleFiles, false);
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    function highlight(e) {
+        dropZone.classList.add('dragover');
+    }
+
+    function unhighlight(e) {
+        dropZone.classList.remove('dragover');
+    }
+
+    function handleDrop(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        handleFiles({ target: { files: files } });
+    }
+
+    function handleFiles(e) {
+      const files = [...e.target.files];
+      // Filter for .adi and .adif files
+      const validFiles = files.filter(file => 
+        file.name.toLowerCase().endsWith('.adi') || 
+        file.name.toLowerCase().endsWith('.adif')
+      );
+
+      if (validFiles.length !== files.length) {
+        alert('Some files were skipped. Only .adi and .adif files are allowed.');
+      }
+
+      // Update the file input with valid files
+      const dataTransfer = new DataTransfer();
+      validFiles.forEach(file => dataTransfer.items.add(file));
+      fileInput.files = dataTransfer.files;
+
+      // Update the display of selected files
+      updateFileList(validFiles);
+    }
+
+    function updateFileList(files) {
+      selectedFilesList.innerHTML = '';
+      files.forEach((file, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          ${file.name}
+          <button type="button" onclick="removeFile(${index})">Remove</button>
+        `;
+        selectedFilesList.appendChild(li);
+      });
+    }
+
+    // Make removeFile function globally available
+    window.removeFile = function(index) {
+      const dt = new DataTransfer();
+      const files = [...fileInput.files];
+      files.splice(index, 1);
+      files.forEach(file => dt.items.add(file));
+      fileInput.files = dt.files;
+      updateFileList(files);
+    };
+  });
+
+  // Photo upload handling
+  document.addEventListener('DOMContentLoaded', function() {
+  const photoDropZone = document.getElementById('photo-drop-zone');
+  const photoInput = document.getElementById('photo');
+  const selectPhotosButton = document.getElementById('select-photos-btn');
+  const selectedPhotosList = document.querySelector('#selected-photos ul');
+
+  // Fix for select photos button
+  if (selectPhotosButton) {
+    selectPhotosButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      photoInput.click();
+    });
+  }
+
+  // Prevent defaults on window, document, and photo drop zone
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    window.addEventListener(eventName, preventDefaults, false); // Add window listener
+    document.addEventListener(eventName, preventDefaults, false); // Replace document.body
+    photoDropZone.addEventListener(eventName, preventDefaults, false);
+  });
+
+  // Highlight photo drop zone
+  ['dragenter', 'dragover'].forEach(eventName => {
+    photoDropZone.addEventListener(eventName, highlightPhotos, false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    photoDropZone.addEventListener(eventName, unhighlightPhotos, false);
+  });
+
+  // Handle dropped photos
+  photoDropZone.addEventListener('drop', handlePhotoDrop, false);
+
+  // Handle click to select photos
+  selectPhotosButton.addEventListener('click', (e) => {
+    e.preventDefault();
+    photoInput.click();
+  });
+
+  // Handle selected photos through the file input
+  photoInput.addEventListener('change', handlePhotos, false);
+
+  function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function highlightPhotos(e) {
+    photoDropZone.classList.add('dragover');
+  }
+
+  function unhighlightPhotos(e) {
+    photoDropZone.classList.remove('dragover');
+  }
+
+  function handlePhotoDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    handlePhotos({ target: { files: files } });
+  }
+
+  function handlePhotos(e) {
+    const newFiles = [...e.target.files];
+    // Filter for image files
+    const validFiles = newFiles.filter(file => 
+      file.type.startsWith('image/')
+    );
+
+    if (validFiles.length !== newFiles.length) {
+      alert('Some files were skipped. Only image files are allowed.');
+    }
+
+    // Get existing files
+    const existingFiles = [...photoInput.files];
+    
+    // Create array to store unique files
+    const uniqueFiles = [];
+    const seenNames = new Set(existingFiles.map(f => f.name));
+    
+    // Add existing files
+    existingFiles.forEach(file => uniqueFiles.push(file));
+    
+    // Add new files if they don’t already exist
+    validFiles.forEach(file => {
+      if (!seenNames.has(file.name)) {
+        uniqueFiles.push(file);
+        seenNames.add(file.name);
+      }
+    });
+
+    // Update the file input with all files
+    const dataTransfer = new DataTransfer();
+    uniqueFiles.forEach(file => dataTransfer.items.add(file));
+    photoInput.files = dataTransfer.files;
+
+    // Update the display of selected photos
+    updatePhotoList(uniqueFiles);
+  }
+
+  function updatePhotoList(files) {
+    selectedPhotosList.innerHTML = '';
+    files.forEach((file, index) => {
+      const li = document.createElement('li');
+      
+      // Create thumbnail preview
+      const img = document.createElement('img');
+      img.className = 'photo-thumbnail';
+      img.file = file;
+      
+      // Create remove button
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.textContent = 'Remove';
+      removeBtn.onclick = () => removePhoto(index);
+      
+      // Add file name
+      const fileName = document.createElement('span');
+      fileName.textContent = file.name;
+      
+      // Create thumbnail preview using FileReader
+      const reader = new FileReader();
+      reader.onload = (function(aImg) { 
+        return function(e) { 
+          aImg.src = e.target.result; 
+        }; 
+      })(img);
+      reader.readAsDataURL(file);
+
+      li.appendChild(img);
+      li.appendChild(fileName);
+      li.appendChild(removeBtn);
+      selectedPhotosList.appendChild(li);
+    });
+  }
+
+  // Make removePhoto function globally available
+  window.removePhoto = function(index) {
+    const dt = new DataTransfer();
+    const files = [...photoInput.files];
+    files.splice(index, 1);
+    files.forEach(file => dt.items.add(file));
+    photoInput.files = dt.files;
+    updatePhotoList(files);
+  };
+});
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Add character counter for activation report
+    const activationReport = document.getElementById('activationReport');
+    const charCount = document.getElementById('charCount');
+    const maxLength = activationReport.getAttribute('maxlength');
+
+    function updateCharCount() {
+      const remaining = maxLength - activationReport.value.length;
+      charCount.textContent = `${remaining} character${remaining !== 1 ? 's' : ''} remaining`;
+      
+      // Change color when getting close to limit
+      if (remaining <= 100) {
+        charCount.style.color = '#dc3545';
+      } else {
+        charCount.style.color = '#666';
+      }
+    }
+
+    activationReport.addEventListener('input', updateCharCount);
+    activationReport.addEventListener('paste', function() {
+      // Use setTimeout to ensure we get the pasted content
+      setTimeout(updateCharCount, 0);
+    });
+    
+    // Initialize counter
+    updateCharCount();
+  });
+  
+</script>
