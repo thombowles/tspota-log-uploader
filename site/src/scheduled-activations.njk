@@ -5,7 +5,8 @@ eleventyComputed:
   title: "{{ contest.year }} Scheduled Activations"
 ---
 {% from "embed.njk" import embed %}
-<p>Planning to activate a park? <a href="/register/">Register your activation</a>.</p>
+{% set dates = contest | contestDates %}
+<p>On the air {{ dates.range }}. Planning to activate a park? <a href="/register/">Register your activation</a>.</p>
 {% if site.registrationUrl %}
 <div id="activations" data-api="{{ site.registrationUrl }}">
   <div class="directory-tools">

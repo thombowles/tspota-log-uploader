@@ -15,8 +15,8 @@ Change these, then run `npm test`. Page wording rarely needs to change.
 | Parks that count | `src/_data/parks.json` |
 | Scores: add the new year at the top of the list | `src/_data/scores.json` |
 
-The home page, rules, register button and scheduled activations heading all take
-the year and dates from `contest.json`. The home page also changes its
+Every page that shows the contest year or dates, the rules included, takes them
+from `contest.json`. The home page also changes its
 buttons by itself: register before the contest, who's activating during it, log
 upload until the deadline, then scores. The tests fail if the dates don't match
 the rule on the About page (third weekend of April, or the second when Easter

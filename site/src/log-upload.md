@@ -3,7 +3,8 @@ layout: text.njk
 title: Log Upload
 ---
 {% from "embed.njk" import embed -%}
-Upload your ADIF log (.adi or .adif) and see your score right away. **Logs are due by {{ contest.logDeadline }}.** If you need to change something, upload everything again: your newest entry replaces the one before.
+{% set dates = contest | contestDates -%}
+Upload your ADIF log (.adi or .adif) and see your score right away. **Logs for the {{ contest.year }} contest are due by {{ dates.deadline }}.** If you need to change something, upload everything again: your newest entry replaces the one before.
 
 Log help: [required fields](/faq/#required-fields) · [N1MM+](/faq/#n1mm) · [WSJT-X](/faq/#wsjtx) · [log submission rules](/rules/#log-submission)
 

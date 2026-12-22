@@ -3,6 +3,9 @@ layout: text.njk
 title: Register an Activation
 ---
 {% from "embed.njk" import embed -%}
+{% set dates = contest | contestDates -%}
+**The {{ contest.year }} contest runs from {{ dates.start.date }} at {{ dates.start.time }} to {{ dates.end.date }} at {{ dates.end.time }}.** Please register before it starts.
+
 Activators, tell us which parks you plan to operate from, so hunters know where to find you. Hunters don't need to register. Don't forget to [read the contest rules](/rules/).
 
 {% if site.registrationUrl %}

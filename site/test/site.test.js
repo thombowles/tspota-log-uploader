@@ -11,9 +11,20 @@ const data = (name) => JSON.parse(readFileSync(join(root, "src/_data", `${name}.
 const contest = data("contest");
 
 test("dates are shown in Texas time and UTC", () => {
-  const dates = contestDates({ startUtc: "2027-04-17T00:00:00Z", endUtc: "2027-04-19T00:00:00Z" });
-  assert.deepEqual(dates.start, { date: "Friday, April 16", time: "7:00 PM CDT", utc: "Saturday 4/17 00:00 UTC" });
-  assert.deepEqual(dates.end, { date: "Sunday, April 18", time: "7:00 PM CDT", utc: "Monday 4/19 00:00 UTC" });
+  const dates = contestDates({
+    year: 2027, startUtc: "2027-04-17T00:00:00Z", endUtc: "2027-04-19T00:00:00Z", logDeadline: "April 30", rulesLastModified: "2026-12-22",
+  });
+  assert.deepEqual(dates.start, {
+    date: "Friday, April 16", time: "7:00 PM CDT", utc: "Saturday 4/17 00:00 UTC",
+    full: "Friday, April 16, 2027 at 7:00 PM CDT (Saturday, April 17, 2027 at 00:00 UTC)",
+  });
+  assert.deepEqual(dates.end, {
+    date: "Sunday, April 18", time: "7:00 PM CDT", utc: "Monday 4/19 00:00 UTC",
+    full: "Sunday, April 18, 2027 at 7:00 PM CDT (Monday, April 19, 2027 at 00:00 UTC)",
+  });
+  assert.equal(dates.range, "April 16–18, 2027");
+  assert.equal(dates.deadline, "April 30, 2027");
+  assert.equal(dates.rulesLastModified, "December 22, 2026");
 });
 
 test("the log deadline is the end of that day in Texas, after the contest", () => {
