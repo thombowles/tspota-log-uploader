@@ -121,11 +121,17 @@ test('registering again replaces the entry and keeps its place in the list', asy
   assert.deepEqual(rows[0].slice(5, 8), ['', '', 'US-3002 (Beta State Park)']);
 });
 
-test('the public list shows no email addresses and escapes what people typed', async () => {
-  const html = await (await call('/activations')).text();
-  assert.match(html, /2 stations registered for/);
-  assert.doesNotMatch(html, /pat@example\.com/);
-  assert.doesNotMatch(html, /<script>alert/);
+test('the public list shows no email addresses, and other sites can read it', async () => {
+  const response = await call('/activations.json');
+  assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  const text = await response.text();
+  assert.doesNotMatch(text, /pat@example\.com/);
+  const { year, columns, rows } = JSON.parse(text);
+  assert.equal(year, YEAR);
+  assert.deepEqual(rows.map((row) => row[columns.indexOf('Call')]), ['W5AAA', 'W5BBB']);
+  const preflight = await call('/api/register', { method: 'OPTIONS' });
+  assert.equal(preflight.headers.get('access-control-allow-headers'), 'content-type');
+  assert.equal((await call('/admin', { headers: AUTH })).headers.get('access-control-allow-origin'), null);
   assert.doesNotMatch(await (await call('/activations.csv')).text(), /pat@example\.com/);
 });
 

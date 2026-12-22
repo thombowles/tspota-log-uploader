@@ -1,9 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const form = $('registration');
+const api = form.dataset.api; // The registration Worker.
 const message = $('message');
 const parks = new Map(); // What the park box shows -> reference.
 
-const parksLoaded = fetch('/api/parks')
+const parksLoaded = fetch(`${api}/api/parks`)
   .then((response) => {
     if (!response.ok) throw new Error('No park list');
     return response.json();
@@ -105,7 +106,7 @@ form.addEventListener('submit', async (event) => {
   button.disabled = true;
   button.textContent = 'Submitting…';
   try {
-    const response = await fetch('/api/register', {
+    const response = await fetch(`${api}/api/register`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
     });
     const result = await response.json();

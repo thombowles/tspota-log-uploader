@@ -3,5 +3,22 @@ layout: text.njk
 title: Certificate Download
 ---
 {% from "embed.njk" import embed %}
+{% if site.certificatesUrl %}
+<form id="certificate" class="form narrow" data-api="{{ site.certificatesUrl }}">
+  <p>
+    <label for="callsign">Station callsign</label>
+    <input type="text" id="callsign" class="upper" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15">
+  </p>
+  <p>
+    <label for="year">Year</label>
+    <select id="year" required></select>
+  </p>
+  <button type="submit" id="download" class="button" disabled>Download certificate</button>
+  <p id="message" role="status"></p>
+</form>
+<noscript><p>Downloading a certificate needs JavaScript.</p></noscript>
+<script type="module" src="/assets/certificate-form.js"></script>
+{% else %}
 {{ embed(site.embeds.certificates, "Certificate download form", 520) }}
+{% endif %}
 <p><a href="/scores/">Back to scores</a></p>

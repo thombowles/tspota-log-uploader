@@ -3,8 +3,6 @@
   "name": "tspota-certificates",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  // Copies the PDF library and fonts into public/vendor before every deploy.
-  "build": { "command": "node tools/vendor.mjs" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

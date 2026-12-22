@@ -1,17 +1,19 @@
-// TSPOTA certificate download: Cloudflare Worker.
+// TSPOTA certificates: Cloudflare Worker, used by the website's Certificate Download page.
 //
-//   GET /                                   the form (public/index.html)
 //   GET /api/years                          JSON: years with certificates, newest first
 //   GET /api/certificate?callsign=&year=    JSON: what goes on the certificate
 //   /admin...                               see admin.js
 //
-// The PDF itself is made in the visitor's browser (public/certificate.js).
+// The PDF itself is made in the visitor's browser (site/src/assets/certificate-pdf.js).
 // Making one here would take more than the 10 ms of CPU a request gets on the
 // Workers free plan.
 
 import { handleAdmin } from './admin.js';
 import { certificateFor } from './certificate.js';
 import { openYears, yearResults } from './results.js';
+
+// The website is at another address, so its pages need permission to read this.
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
 
 export default {
   async fetch(request, env) {
@@ -31,7 +33,7 @@ export default {
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
   });
 }
 

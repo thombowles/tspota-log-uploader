@@ -18,4 +18,10 @@ In addition to the standard QSO fields (qso_date, time_on, call, freq, mode, sta
 
 If you have any issues, please email us at [{{ site.contactEmail }}](mailto:{{ site.contactEmail }}), or message us on [Facebook]({{ site.facebookUrl }}).
 
+{% if site.registrationUrl %}
+## Registration form
+
+{% include "registration-form.njk" %}
+{% else %}
 {{ embed(site.embeds.register, "Activator registration form", 1250) }}
+{% endif %}

@@ -9,11 +9,6 @@
     "db:local": "wrangler d1 migrations apply tspota-logs --local --persist-to ../.wrangler-local",
     "db:remote": "wrangler d1 migrations apply tspota-logs --remote"
   },
-  "dependencies": {
-    "@fontsource/roboto": "^5",
-    "@pdf-lib/fontkit": "^1",
-    "pdf-lib": "^1"
-  },
   "devDependencies": {
     "wrangler": "^4"
   }

@@ -1,11 +1,13 @@
 # TSPOTA activator registration
 
-A Cloudflare Worker that replaces three Google Apps Script projects:
+A Cloudflare Worker behind the website's Register and Scheduled Activations
+pages. The pages themselves are in `../site/`. Together they replace three Google
+Apps Script projects:
 
 | Original | Here |
 | --- | --- |
-| Registration form (`../apps-script/registration/`) | The form at `/` |
-| Scheduled activations list (`../apps-script/scheduled-activations/`) | `/activations`, and `/activations.csv` |
+| Registration form (`../apps-script/registration/`) | The site's Register page, which sends to `/api/register` |
+| Scheduled activations list (`../apps-script/scheduled-activations/`) | The site's Scheduled Activations page, which reads `/activations.json`; also `/activations.csv` |
 | Weekly park list update (`../apps-script/parks-updater/`) | Runs on Sundays; see `/admin/parks` |
 
 It runs on Cloudflare's free plan and needs no domain of its own.
@@ -33,8 +35,8 @@ to date.
 4. In the "TSPOTA Activator Registrations" spreadsheet, open the Registrations
    tab and choose File > Download > Comma Separated Values. Import that file at
    `/admin`. Do the same with the Registration Archive tab to keep past years.
-5. In `site/src/_data/site.json`, set `register` to this Worker's address, and
-   `scheduledActivations` to the same address followed by `/activations`.
+5. In `site/src/_data/site.json`, set `registrationUrl` to this Worker's
+   address, with no slash at the end. Until then the site shows the Google versions.
 
 People can still use the old form until step 5 is live, so import the
 Registrations tab once more after it. Rows already imported are skipped.
@@ -66,6 +68,9 @@ cd ../registration && npm install && npm run db:local
 echo "ADMIN_PASSWORD=test" > .dev.vars
 npm run dev
 ```
+
+To see it with the site's pages, set `registrationUrl` to `http://localhost:8787`
+and run `npm run dev` in `../site` as well.
 
 `npm test` runs the automated tests, which also run the original script and
 check that it stores the same thing.

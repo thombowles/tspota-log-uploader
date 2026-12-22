@@ -6,4 +6,22 @@ eleventyComputed:
 ---
 {% from "embed.njk" import embed %}
 <p>Planning to activate a park? <a href="/register/">Register your activation</a>.</p>
+{% if site.registrationUrl %}
+<div id="activations" data-api="{{ site.registrationUrl }}">
+  <div class="directory-tools" hidden>
+    <label for="activation-search">Search activations</label>
+    <div>
+      <input type="search" id="activation-search" autocomplete="off">
+      <a class="button" href="{{ site.registrationUrl }}/activations.csv">Download as CSV</a>
+    </div>
+  </div>
+  <p id="activation-status" role="status">Loading…</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Scheduled activations" hidden>
+    <table class="sortable"><thead><tr></tr></thead><tbody></tbody></table>
+  </div>
+</div>
+<noscript><p>The list needs JavaScript. You can <a href="{{ site.registrationUrl }}/activations.csv">download it as CSV</a> instead.</p></noscript>
+<script type="module" src="/assets/activations.js"></script>
+{% else %}
 {{ embed(site.embeds.scheduledActivations, "Scheduled activations", 1200) }}
+{% endif %}

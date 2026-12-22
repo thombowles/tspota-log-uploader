@@ -33,8 +33,8 @@ async function bytes(path) {
 // details: { callsign, year, position, operatorClass, score, awards, date }
 export async function makeCertificate(details) {
   const [regularFile, boldFile, logoFile] = await Promise.all([
-    bytes('/vendor/roboto-400.woff'), bytes('/vendor/roboto-700.woff'), bytes('/logo.png'),
-    loadScript('/vendor/pdf-lib.min.js'), loadScript('/vendor/fontkit.umd.min.js'),
+    bytes('/assets/pdf/roboto-400.woff'), bytes('/assets/pdf/roboto-700.woff'), bytes('/assets/img/certificate-logo.png'),
+    loadScript('/assets/pdf/pdf-lib.min.js'), loadScript('/assets/pdf/fontkit.umd.min.js'),
   ]);
   const { PDFDocument, rgb } = window.PDFLib;
   const pdf = await PDFDocument.create();

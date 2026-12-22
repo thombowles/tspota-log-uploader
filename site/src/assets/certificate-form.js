@@ -1,13 +1,14 @@
 const $ = (id) => document.getElementById(id);
 const button = $('download');
+const api = $('certificate').dataset.api; // The certificates Worker.
 
 function say(text, isError = false) {
   $('message').textContent = text;
-  $('message').classList.toggle('error', isError);
+  $('message').classList.toggle('form-error', isError);
 }
 
 async function get(path) {
-  const response = await fetch(path);
+  const response = await fetch(api + path);
   const body = await response.json();
   if (!response.ok) throw new Error(body.message);
   return body;
@@ -25,14 +26,14 @@ try {
   say(explain(error), true);
 }
 
-$('form').addEventListener('submit', async (event) => {
+$('certificate').addEventListener('submit', async (event) => {
   event.preventDefault();
   button.disabled = true;
   say('Making your certificate…');
   try {
     const query = new URLSearchParams({ callsign: $('callsign').value, year: $('year').value });
     const details = await get(`/api/certificate?${query}`);
-    const { makeCertificate } = await import('./certificate.js');
+    const { makeCertificate } = await import('./certificate-pdf.js');
     const pdf = await makeCertificate(details);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));

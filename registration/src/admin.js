@@ -131,7 +131,7 @@ async function registrationsPage(env, url) {
 
   return page(`Registrations, ${year}`, '/admin', url, `
 <p>Contest: ${picker}</p>
-<p class="note">New registrations go to ${current}, which is what <a href="/activations">Scheduled activations</a> shows. Times are Texas time.</p>
+<p class="note">New registrations go to ${current}, which is what the Scheduled Activations page of the website shows. Times are Texas time.</p>
 <p>${rows.length} stations. <a href="/admin/export.csv?year=${year}">Download CSV</a></p>
 <div class="scroll"><table>
 <thead><tr>${SHEET_COLUMNS.map((c) => `<th>${c.name}</th>`).join('')}<th></th></tr></thead>

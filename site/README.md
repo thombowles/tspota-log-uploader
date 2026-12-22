@@ -23,10 +23,11 @@ falls on the third).
 These live outside this site and need their own yearly update:
 
 - The log uploader has its own contest dates and park list.
-- The registration form and scheduled activations list are Google Apps Script
-  pages reading the "TSPOTA Activator Registrations" spreadsheet. Last year's
-  rows have to be moved to its archive tab.
-- The certificate download is a Google Apps Script page.
+- Registration needs nothing once `registrationUrl` is set (below). Before that,
+  last year's rows have to be moved to the archive tab of the "TSPOTA Activator
+  Registrations" spreadsheet.
+- Certificates: open the new year on the certificates admin page when scores are
+  final.
 
 ## Everything else
 
@@ -45,6 +46,14 @@ with no slash at the end. That does three things: the Log Upload page shows the
 new uploader in place of the Apps Script one, Photos appears in the menu, and the
 Photos page shows the pictures approved in the uploader's admin page. The list is
 read each time someone opens the page, so approving a photo needs no change here.
+
+### Registration, scheduled activations and certificates
+
+Set `registrationUrl` and `certificatesUrl` in `src/_data/site.json` to the
+addresses of those Workers ([registration](../registration/README.md),
+[certificates](../certificates/README.md)), with no slash at the end. The pages
+are part of this site and only fetch from and send to the Workers. While an
+address is empty, its pages show the Google Apps Script version in a frame.
 
 ## Working on it
 
