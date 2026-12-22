@@ -18,6 +18,7 @@ try {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const { year, columns, rows } = await response.json();
   if (rows.length === 0) {
+    root.querySelector('.directory-tools').hidden = true;
     status.textContent = `No activations are registered for ${year} yet.`;
   } else {
     show(columns, rows, `${rows.length} ${rows.length === 1 ? 'station' : 'stations'} registered for ${year}`);
