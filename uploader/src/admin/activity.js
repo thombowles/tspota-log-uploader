@@ -1,7 +1,7 @@
 // What happened on the upload form: entries, failures, score changes.
 
 import { cleanCallsign } from '../events.js';
-import { escapeHtml, page, table, utc } from './html.js';
+import { escapeHtml, page, table, when } from './html.js';
 
 const LIMIT = 200;
 const KINDS = {
@@ -31,29 +31,29 @@ export async function activityPage(env, url) {
     ).bind(callsign, new Date(Date.now() - 5 * 60_000).toISOString()),
   ]);
 
-  return page('Activity', 'activity', url, `
-<p class="note">Entries, refused files and errors from the last 90 days, newest first, up to ${LIMIT}. Times are UTC.</p>
-<form method="get">
+  return page(env, 'Activity', 'activity', url, `
+<p class="note">Entries, refused files and errors from the last 90 days, newest first, up to ${LIMIT}. Times are Texas time.</p>
+<form method="get" class="filter">
   <label>Callsign <input type="text" name="callsign" value="${escapeHtml(callsign)}" size="12"></label>
   <label><input type="checkbox" name="problems" value="1"${problems ? ' checked' : ''}> Only problems</label>
   <button type="submit">Show</button>
 </form>
 ${table([
-    { name: 'Time', value: (e) => utc(e.at) },
+    { name: 'Time', cls: 'nowrap', value: (e) => when(e.at) },
     { name: 'What', value: (e) => KINDS[e.kind] || e.kind },
     { name: 'Callsign', value: (e) => e.callsign },
     { name: 'File', value: (e) => e.file_name },
     { name: 'Details', value: (e) => e.message },
-  ], events.results, 'Nothing recorded.')}
+  ], events.results, 'Nothing recorded.', 'Activity')}
 
 <h2>Logs uploaded but never submitted</h2>
 <p class="note">The file arrived, but the entry was not finished. These are deleted after about a day.
   For entries that were scored but lost QSOs, see <a href="/admin/reports/problems">Entries with problems</a>.</p>
 ${table([
-    { name: 'Uploaded', value: (f) => utc(f.uploaded_at) },
+    { name: 'Uploaded', cls: 'nowrap', value: (f) => when(f.uploaded_at) },
     { name: 'Callsign', value: (f) => f.callsign },
     { name: 'File', html: (f) => `<a href="/admin/file/${escapeHtml(f.id)}">${escapeHtml(f.name)}</a>` },
-    { name: 'QSOs read', number: true, value: (f) => f.qsos },
+    { name: 'QSOs read', cls: 'number', value: (f) => f.qsos },
     { name: 'File errors', value: (f) => JSON.parse(f.errors).join(' ') },
-  ], waiting.results, 'None.')}`);
+  ], waiting.results, 'None.', 'Logs never submitted')}`);
 }

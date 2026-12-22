@@ -1,6 +1,8 @@
 // Admin pages, behind HTTP Basic auth (any user name; password = ADMIN_PASSWORD secret).
 //
-//   GET  /admin, /admin/entries        standings                        entries.js
+//   GET  /admin                        overview                         overview.js
+//   GET  /admin/find?q=                everything about a station       find.js
+//   GET  /admin/entries                standings                        entries.js
 //   GET  /admin/export.csv             one row per station, same columns as the Apps Script sheet
 //   GET  /admin/submission/:id         one submission in full
 //   GET  /admin/submission/:id/qsos    every QSO in it and why it did or did not count
@@ -27,6 +29,8 @@ import { certificatesPage, importResults, setCertificateYear } from './certifica
 import {
   checkJson, entriesPage, exportCsv, fileDownload, qsosPage, saveRescore, submissionPage,
 } from './entries.js';
+import { findPage } from './find.js';
+import { overviewPage } from './overview.js';
 import { photosPage, reviewPhoto } from './photos.js';
 import {
   exportRegistrations, importRegistrations, registrationsPage, removeRegistration,
@@ -55,7 +59,9 @@ export async function handleAdmin(request, env, url) {
 
   const [, , section = '', id = '', action = ''] = url.pathname.replace(/\/+$/, '').split('/');
   if (request.method === 'GET') {
-    if (section === '' || section === 'entries') return entriesPage(env, url);
+    if (section === '') return overviewPage(env, url);
+    if (section === 'find') return findPage(env, url);
+    if (section === 'entries') return entriesPage(env, url);
     if (section === 'registrations' && id === '') return registrationsPage(env, url);
     if (section === 'registrations' && id === 'export.csv') return exportRegistrations(env, url);
     if (section === 'certificates') return certificatesPage(env, url);

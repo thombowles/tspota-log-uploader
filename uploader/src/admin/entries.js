@@ -3,7 +3,12 @@
 import { eventStatement } from '../events.js';
 import { imageResponse } from '../photos.js';
 import { CURRENT, countReasons, rescore, storedReasons } from '../submissions.js';
-import { csv, escapeHtml, page, pickYear, redirect, table, utc } from './html.js';
+import {
+  className, explain, replyText, scoreParts,
+} from './explain.js';
+import {
+  count, csv, escapeHtml, number, page, pickYear, redirect, table, utc, when,
+} from './html.js';
 
 export async function entriesPage(env, url) {
   const { year, picker } = await pickYear(env, url);
@@ -23,19 +28,20 @@ export async function entriesPage(env, url) {
   const others = counts.results[0].n;
   const link = (label, all, columns) => {
     const query = new URLSearchParams({ year, ...(all && { all: 1 }), ...(columns && { columns: 'all' }) });
-    return `<a href="/admin?${escapeHtml(query)}">${label}</a>`;
+    return `<a href="/admin/entries?${escapeHtml(query)}">${label}</a>`;
   };
   const callsign = {
     name: 'Callsign',
     html: (s) => `<a href="/admin/submission/${escapeHtml(s.id)}">${escapeHtml(s.callsign)}</a>${s.is_current ? '' : ' <span class="note">(not counted)</span>'}`,
   };
 
-  return page('Entries', 'entries', url, `
+  return page(env, `Entries, ${year}`, 'entries', url, `
 ${picker}
-${parks.results[0].n === 0 ? '<p class="notice">The park list is empty. Logs cannot be scored until it is filled in under <a href="/admin/settings">Settings</a>.</p>' : ''}
-<p>
-  ${link(everyColumn ? 'Show fewer columns' : 'Show every column', showAll, !everyColumn)} ·
-  <a href="/admin/export.csv?year=${year}">Download CSV with every column</a>
+${parks.results[0].n === 0 ? '<p class="notice">The park list is empty. Logs cannot be scored until it is filled in under <a href="/admin/settings#parks">Dates and parks</a>.</p>' : ''}
+<p class="actions">
+  <strong>${count(submissions.results.length, 'entry', 'entries')}</strong>
+  <a class="button secondary" href="/admin/export.csv?year=${year}">Download CSV with every column</a>
+  ${link(everyColumn ? 'Show fewer columns' : 'Show every column', showAll, !everyColumn)}
 </p>
 ${others > 0 ? `<p>${others} more ${others === 1 ? 'upload is' : 'uploads are'} not counted, because the station sent another one or the year's results were already
   imported from the spreadsheet. ${link(showAll ? 'Hide them' : 'Show them', !showAll, everyColumn)}</p>` : ''}
@@ -43,11 +49,11 @@ ${table(everyColumn ? [callsign, ...CSV_COLUMNS.filter(({ name }) => name !== 'C
     callsign,
     { name: 'Class', value: (s) => s.operator_class },
     { name: 'Power', value: (s) => s.power_class },
-    { name: 'Score', number: true, value: (s) => s.total_score },
-    { name: 'Valid QSOs', number: true, value: (s) => s.total_valid_qsos },
-    { name: 'Invalid QSOs', number: true, value: (s) => `${s.invalid_qso_count}${s.has_file_errors ? ' + file errors' : ''}` },
+    { name: 'Score', cls: 'number', value: (s) => number(s.total_score) },
+    { name: 'Valid QSOs', cls: 'number', value: (s) => number(s.total_valid_qsos) },
+    { name: 'Rejected QSOs', cls: 'number', value: (s) => `${number(s.invalid_qso_count)}${s.has_file_errors ? ' + file errors' : ''}` },
     { name: 'Club', value: (s) => s.club_callsign },
-    { name: 'Submitted', value: (s) => utc(s.submitted_at) },
+    { name: 'Sent', cls: 'nowrap', value: (s) => when(s.submitted_at) },
   ], submissions.results, 'No submissions yet.')}`);
 }
 
@@ -93,29 +99,77 @@ export async function submissionPage(env, url, id) {
   const permission = { 1: 'Yes', 0: 'No' }[s.photo_consent] || 'Not asked';
   const base = `/admin/submission/${escapeHtml(s.id)}`;
 
-  let check;
-  if (!score) {
-    check = `<p class="note">${escapeHtml(checked.problem)}</p>`;
-  } else if (!checked.changed) {
-    check = '<p>The recorded score matches the current park list, dates and rules.</p>';
-  } else {
-    check = `<p class="notice">Under the current park list, dates and rules this entry scores <strong>${score.totalScore}</strong>, with
-      ${score.totalValidQsos} valid QSOs. Recorded: ${s.total_score}, with ${s.total_valid_qsos}.</p>
-<form method="post" action="${base}/rescore"><button type="submit">Save the new score</button></form>`;
+  const [events, newer] = await env.DB.batch([
+    env.DB.prepare('SELECT at, message, file_name FROM events WHERE callsign = ? ORDER BY id DESC LIMIT 6').bind(s.callsign),
+    env.DB.prepare(
+      `SELECT n.id FROM submissions s JOIN submissions n ON n.contest_year = s.contest_year AND n.callsign = s.callsign
+       WHERE s.id = ? AND NOT ${CURRENT} AND n.id = (SELECT id FROM submissions WHERE contest_year = s.contest_year AND callsign = s.callsign
+         ORDER BY imported DESC, submitted_at DESC, rowid DESC LIMIT 1)`,
+    ).bind(s.id),
+  ]);
+
+  let check = '';
+  if (checked.changed) {
+    check = `<div class="notice"><p>Under the current park list, dates and rules this entry scores <strong>${number(score.totalScore)}</strong>, with
+      ${number(score.totalValidQsos)} valid QSOs. Recorded: ${number(s.total_score)}, with ${number(s.total_valid_qsos)}.
+      The reply below gives the recorded score, so save the new one first.</p>
+<form method="post" action="${base}/rescore"><button type="submit">Save the new score</button></form></div>`;
   }
-  const reasons = countReasons(score ? score.invalidQsos.map((qso) => qso.errors) : storedReasons(s.invalid_qsos));
+  const checkNote = score ? 'The recorded score matches the current park list, dates and rules.' : checked.problem;
+  const parts = scoreParts(s);
+  const reasons = countReasons(storedReasons(s.invalid_qsos));
+  const canResend = Boolean(score) && newer.results.length === 0;
 
-  return page(`${s.callsign}: ${s.total_score} points`, 'entries', url, `
-<p><a href="/admin?year=${s.contest_year}">← All entries</a> · ${s.imported ? '' : `<a href="${base}/qsos">Every QSO, with why it did or did not count</a> · `}
-  <a href="/admin/activity?callsign=${encodeURIComponent(s.callsign)}">Activity from this station</a></p>
-<h2>Score check</h2>
+  return page(env, `${s.callsign}, ${count(s.total_score, 'point')}`, 'entries', url, `
+<p class="back"><a href="/admin/entries?year=${s.contest_year}">← Entries, ${s.contest_year}</a></p>
+${newer.results.length > 0 ? `<p class="notice">This entry does not count. <a href="/admin/submission/${escapeHtml(newer.results[0].id)}">See the one that does</a>.</p>` : ''}
 ${check}
-${reasons.length > 0 ? `<h2>Why QSOs were rejected</h2>
-${table([{ name: 'Reason', value: (r) => r[0] }, { name: 'QSOs', number: true, value: (r) => r[1] }], reasons)}` : ''}
+<div class="cards">
+<section class="card">
+  <h2>How the score adds up</h2>
+  ${parts ? `<p class="sum">${parts.sum}</p>
+  <p>${count(s.total_valid_qsos, 'QSO')} counted: CW ${number(s.cw_qsos)}, phone ${number(s.phone_qsos)}, digital ${number(s.digital_qsos)}.<br>
+  Multiplier: ${parts.multiplier}.${parts.bonuses ? `<br>Bonus: ${parts.bonuses}.` : ''}</p>` : '<p>Only the total was recorded for this entry.</p>'}
+  ${checked.changed ? '' : `<p class="note">${escapeHtml(checkNote)}</p>`}
+</section>
+<section class="card">
+  <h2>Station</h2>
+  <p>${escapeHtml(className(s.operator_class))}<br>
+  ${s.email ? `<a href="mailto:${escapeHtml(s.email)}">${escapeHtml(s.email)}</a><br>` : ''}
+  ${s.club_callsign ? `Club: ${escapeHtml(s.club_callsign)}<br>` : ''}
+  Sent: ${escapeHtml(when(s.submitted_at))}</p>
+</section>
+</div>
 
-<h2>Entry</h2>
+${s.invalid_qso_count > 0 ? `<h2>${count(s.invalid_qso_count, 'QSO')} did not count</h2>` : ''}
+${s.invalid_qso_count === 0 && s.total_valid_qsos > 0 ? '<h2>Every QSO counted</h2>' : ''}
+${reasons.length > 0 ? table([
+    { name: 'Why', value: ([reason]) => explain(reason).why },
+    { name: 'QSOs', cls: 'number', value: ([, n]) => number(n) },
+    { name: 'What they can do', value: ([reason]) => explain(reason).fix },
+  ], reasons, '', 'QSOs that did not count') : ''}
+${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file_errors)}</pre>` : ''}
+
+<p class="actions">
+  <button type="button" id="copy" hidden>Copy a reply to ${escapeHtml(s.callsign)}</button>
+  ${s.imported ? '' : `<a class="button secondary" href="${base}/qsos">See every QSO</a>`}
+  ${logs.length === 1 ? `<a class="button secondary" href="/admin/file/${escapeHtml(logs[0].id)}">Download log</a>` : ''}
+  <span id="copied" role="status"></span>
+</p>
+<details><summary>Read the reply</summary>
+<p class="note">It explains the score and the fixes, ready to paste into an email.</p>
+<textarea id="reply" rows="16" readonly aria-label="Reply to ${escapeHtml(s.callsign)}">${escapeHtml(replyText(s, reasons, canResend))}</textarea></details>
+
+<h2>What happened</h2>
+${table([
+    { name: 'When', cls: 'nowrap', value: (e) => when(e.at) },
+    { name: 'What', value: (e) => [e.file_name, e.message].filter(Boolean).join(': ') },
+  ], events.results, 'Nothing in the last 90 days.', 'What happened')}
+${events.results.length > 0 ? `<p><a href="/admin/activity?callsign=${encodeURIComponent(s.callsign)}">All activity from this station</a></p>` : ''}
+
+<h2>Everything recorded</h2>
 <div class="scroll"><table class="details">
-  <tr><th>Submitted</th><td>${escapeHtml(utc(s.submitted_at))}</td></tr>
+  <tr><th>Sent</th><td>${escapeHtml(when(s.submitted_at))} Texas time (${escapeHtml(utc(s.submitted_at))})</td></tr>
   <tr><th>Email</th><td>${escapeHtml(s.email)}</td></tr>
   <tr><th>Club callsign</th><td>${escapeHtml(s.club_callsign) || '–'}</td></tr>
   <tr><th>Operator class</th><td>${escapeHtml(s.operator_class) || '–'}</td></tr>
@@ -136,13 +190,11 @@ ${s.drive_files ? `<p class="note">In the Google Drive folder the old script use
 <ul>
 ${logs.map((file) => `<li><a href="/admin/file/${escapeHtml(file.id)}">${escapeHtml(file.name)}</a> (${Math.ceil(file.size / 1024)} KB)</li>`).join('\n')}
 </ul>
-${s.file_errors ? `<h2>File errors</h2><pre>${escapeHtml(s.file_errors)}</pre>` : ''}
 
 ${s.activation_report ? `<h2>Activation report</h2><pre>${escapeHtml(s.activation_report)}</pre>` : ''}
 ${photos.length > 0 ? `<h2>Photos</h2><p>${photos.map((file) => `<a href="/admin/file/${escapeHtml(file.id)}"><img class="photo" loading="lazy" src="/admin/file/${escapeHtml(file.id)}" alt="${escapeHtml(file.name)}"></a>`).join('')}</p>` : ''}
 
-<h2>Invalid QSOs as recorded (${s.invalid_qso_count})</h2>
-${s.invalid_qsos ? `<pre>${escapeHtml(s.invalid_qsos)}</pre>` : '<p>None.</p>'}`);
+${s.invalid_qsos ? `<details><summary>Every rejected QSO as recorded (${number(s.invalid_qso_count)})</summary><pre>${escapeHtml(s.invalid_qsos)}</pre></details>` : ''}`);
 }
 
 export async function qsosPage(env, url, id) {
@@ -159,12 +211,12 @@ export async function qsosPage(env, url, id) {
   if (!checked) return notFound();
   const s = checked.submission;
 
-  return page(`${s.callsign}: every QSO`, 'entries', url, `
-<p><a href="/admin/submission/${escapeHtml(s.id)}">← ${escapeHtml(s.callsign)}</a></p>
+  return page(env, `${s.callsign}: every QSO`, 'entries', url, `
+<p class="back"><a href="/admin/submission/${escapeHtml(s.id)}">← ${escapeHtml(s.callsign)}</a></p>
 ${checked.problem ? `<p class="notice">${escapeHtml(checked.problem)}</p>` : `
 <p class="note">Judged with the current park list, dates and rules. Parks are shown as the scorer read them, which can come from the
-  comment or the file name.</p>
-<form method="get">
+  comment or the file name. Dates and times are UTC, as in the log.</p>
+<form method="get" class="filter">
   <label>Station worked <input type="text" name="call" value="${escapeHtml(filter)}" size="12"></label>
   <label><input type="checkbox" name="invalid" value="1"${onlyInvalid ? ' checked' : ''}> Only rejected</label>
   <button type="submit">Show</button>
@@ -177,8 +229,8 @@ ${table([
     { name: 'Station', value: ({ qso }) => qso.call },
     { name: 'Band', value: ({ qso }) => qso.band || qso.freq },
     { name: 'Mode', value: ({ qso }) => qso.mode },
-    { name: 'My park', value: ({ qso }) => qso.my_sig_info },
-    { name: 'Their park', value: ({ qso }) => qso.sig_info },
+    { name: 'My park', cls: 'nowrap', value: ({ qso }) => qso.my_sig_info },
+    { name: 'Their park', cls: 'nowrap', value: ({ qso }) => qso.sig_info },
     { name: 'File', value: ({ file }) => file },
   ], rows, 'No QSOs match.')}`}`);
 }

@@ -40,9 +40,9 @@ export async function photosPage(env, url) {
   if (pageNumber > 1) more.push(`<a href="${escapeHtml(link(view, pageNumber - 1))}">← Previous</a>`);
   if (pageNumber * PER_PAGE < count[view]) more.push(`<a href="${escapeHtml(link(view, pageNumber + 1))}">Next →</a>`);
 
-  return page(`Photos, ${year}`, 'photos', url, `
+  return page(env, `Photos, ${year}`, 'photos', url, `
 ${picker}
-<div class="subtabs">${tabs}</div>
+<nav class="subtabs" aria-label="Photos">${tabs}</nav>
 ${view === 'private' ? '<p class="note">These entrants said no, or have since said no, so their photos cannot be added to the website.</p>' : ''}
 ${view === 'published' ? '<p class="note">Changes here can take a few minutes to show. A photo you take off can stay visible to someone who has just seen it for up to an hour.</p>' : ''}
 ${cards ? `<div class="photos">${cards}</div>` : `<p>${VIEWS[view].empty}</p>`}
@@ -54,9 +54,9 @@ function card(photo, view, back) {
   const button = (action, label, cls = '') => `<button type="submit" name="action" value="${action}"${cls}>${label}</button>`;
   const caption = `<label>Caption (optional) <input type="text" name="caption" maxlength="${MAX_CAPTION}" value="${escapeHtml(photo.caption)}"></label>`;
   const controls = {
-    waiting: caption + button('publish', 'Add to website', ' class="primary"') + button('skip', 'Skip'),
-    published: caption + button('publish', 'Save caption') + button('skip', 'Take off website'),
-    skipped: caption + button('publish', 'Add to website', ' class="primary"'),
+    waiting: caption + button('publish', 'Add to website') + button('skip', 'Skip', ' class="secondary"'),
+    published: caption + button('publish', 'Save caption') + button('skip', 'Take off website', ' class="secondary"'),
+    skipped: caption + button('publish', 'Add to website'),
     private: '',
   }[view];
   return `<article class="card">

@@ -35,7 +35,7 @@ same database, with the contest dates and parks the uploader keeps.
    npm run deploy
    ```
 
-3. On the uploader's admin site, open Settings and press **Update now** under
+3. On the uploader's admin site, open Dates and parks and press **Update now** under
    "Weekly update from POTA". The form has no parks to choose from until this is done.
 4. In the "TSPOTA Activator Registrations" spreadsheet, open the Registrations
    tab and choose File > Download > Comma Separated Values. Import that file
@@ -56,7 +56,7 @@ admin site.
 ## Differences from the originals
 
 - The weekly update sends no email, because Cloudflare only sends email from a
-  domain you own. What changed is listed under Settings on the admin site.
+  domain you own. What changed is listed under Dates and parks on the admin site.
 - The update adds to and removes from the uploader's park list only what
   changed at POTA. The original replaced the whole list, so a park added by
   hand was lost.

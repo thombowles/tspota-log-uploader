@@ -133,10 +133,10 @@ test('an activator submits logs, a photo and a report, and the admin sees all of
   // The same uploads cannot be submitted twice.
   assert.equal((await submit({ callsign: 'K5AAA', logIds: [first.id] })).status, 409);
 
-  const overview = await (await call('/admin', { headers: AUTH })).text();
+  const overview = await (await call('/admin/entries', { headers: AUTH })).text();
   const link = overview.match(/\/admin\/submission\/[0-9a-f-]{36}/)[0];
   const detail = await (await call(link, { headers: AUTH })).text();
-  assert.match(detail, /K5AAA: 79 points/);
+  assert.match(detail, /K5AAA, 79 points/);
   assert.match(detail, /K5AAA@US-3001-20300413\.adi/);
   assert.match(detail, /operator@example\.com/);
 
@@ -167,9 +167,9 @@ test('submitting again replaces the earlier entry in the standings and the expor
   const result = await submit({ callsign: 'K5AAA', operatorClass: 'SOTXP', logIds: [log.id] });
   assert.equal(result.overallScore.totalScore, 1 * (2 + 0 + 1));
 
-  const current = await (await call('/admin', { headers: AUTH })).text();
+  const current = await (await call('/admin/entries', { headers: AUTH })).text();
   assert.equal(current.match(/>K5AAA</g).length, 1);
-  const all = await (await call('/admin?all=1', { headers: AUTH })).text();
+  const all = await (await call('/admin/entries?all=1', { headers: AUTH })).text();
   assert.equal(all.match(/>K5AAA</g).length, 2);
   assert.match(all, /\(not counted\)/);
 
@@ -191,7 +191,7 @@ test('text from the public is escaped on the admin pages and in the export', asy
   });
   assert.equal(result.status, 200);
 
-  const overview = await (await call('/admin', { headers: AUTH })).text();
+  const overview = await (await call('/admin/entries', { headers: AUTH })).text();
   const link = overview.match(/href="(\/admin\/submission\/[0-9a-f-]{36})">K5XSS</)[1];
   const detail = await (await call(link, { headers: AUTH })).text();
   assert.equal(detail.includes('<script>'), false);
@@ -385,10 +385,10 @@ test('reports add up and download as CSV', async () => {
   for (const name of ['top-scores', 'certificates', 'clubs', 'parks', 'rejections', 'problems', 'years', 'score-check']) {
     assert.equal((await call(`/admin/reports/${name}`, { headers: AUTH })).status, 200, name);
   }
-  assert.match(await admin('/admin/reports?year=2029'), /4 \(1 activators, 3 hunters\)/);
+  assert.match(await admin('/admin/reports?year=2029'), /<strong>4<\/strong> entries<br>1 activators, 3 hunters/);
   assert.equal((await call('/admin/reports/toString', { headers: AUTH })).status, 404);
   // Last year's entry is kept apart from this year's, and is not rescored with this year's dates.
-  assert.equal((await admin('/admin')).includes('K5R1'), false);
+  assert.equal((await admin('/admin/entries')).includes('K5R1'), false);
   assert.match((await admin('/admin/submission/r1/check')), /"current":null.*is from 2029/);
 });
 
@@ -449,8 +449,8 @@ test('entries imported from the spreadsheet are that year\'s results', async () 
     insertEntry({ id: 'other', contest_year: 2024, callsign: 'K5TST', total_score: 5 }),
   ]);
   assert.deepEqual((await csvRows('top-scores', 2024)).map((row) => row.split(',')[2]), ['K5OLD']);
-  assert.match(await admin('/admin?year=2024'), /2 more uploads are not counted/);
-  assert.match(await admin('/admin?year=2024&all=1&columns=all'), /999/);
+  assert.match(await admin('/admin/entries?year=2024'), /2 more uploads are not counted/);
+  assert.match(await admin('/admin/entries?year=2024&all=1&columns=all'), /999/);
   assert.deepEqual(await csvRows('problems', 2024), ['K5OLD,x@example.com,1,2,Duplicate (2); Invalid frequency or band (1),']);
   const entry = await admin('/admin/submission/old');
   assert.match(entry, /K5OLD_log\.adi/);
