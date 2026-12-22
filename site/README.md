@@ -35,9 +35,14 @@ These live outside this site and need their own yearly update:
 | --- | --- |
 | Contact details, links, addresses of the embedded forms | `src/_data/site.json` |
 | Menu | `src/_data/nav.json` |
-| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
+| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/`; smaller copies are made by the build |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
 | Redirects from old addresses | `src/_redirects` |
+| Caching, and what pages may load from other addresses | `lib/headers.js` |
+
+Pages may only load from this site and the addresses in `site.json`. Something
+new from elsewhere, such as an embedded video, is blocked until it is allowed in
+`lib/headers.js`.
 
 ### Log uploader and entrants' photos
 
@@ -69,7 +74,8 @@ npm install
 npm run dev
 ```
 
-`npm test` builds the site and checks the dates, park list and internal links.
+`npm test` builds the site and checks the dates, park list, internal links and headers.
+Cloudflare runs it before every deploy, so a failing test stops the change from going live.
 
 ## Connecting Cloudflare to GitHub (once)
 
@@ -85,7 +91,7 @@ Done for Tom's account: every change under `site/` merged to `main` goes to
    | Project name | `tspota-site` |
    | Production branch | `main` |
    | Root directory | `site` |
-   | Build command | `npm run build` |
+   | Build command | `npm test` |
    | Deploy command | `npx wrangler deploy` |
 
 3. Deploy. The site appears at `https://tspota-site.<your-subdomain>.workers.dev`.
