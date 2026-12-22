@@ -1,0 +1,15 @@
+{
+  "name": "tspota-registration-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled --persist-to ../.wrangler-local",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "db:local": "wrangler d1 migrations apply tspota-logs --local --persist-to ../.wrangler-local",
+    "db:remote": "wrangler d1 migrations apply tspota-logs --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
