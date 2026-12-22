@@ -440,7 +440,7 @@ test('a new log shows up at once in the certificates, top scores and yearly park
     'K5LRK Special Event Certificate,K5CER,operator@example.com,Worked K5LRK',
     'Activate 5 Parks Certificate,K5CER,operator@example.com,5 parks',
     'Work 5 Parks Certificate,K5CER,operator@example.com,5 parks',
-    'Multiple Parks Bonus,K5CER,operator@example.com,Three or more parks',
+    'Multiple Parks Bonus,K5CER,operator@example.com,"Activated more than three parks, or worked one station in three"',
   ]);
   assert.equal((await csvRows('top-scores', 2030)).filter((row) => /^(SOTXP|Top QRP operators),1,K5CER,/.test(row)).length, 2);
   const year = (await csvRows('years', 2030)).find((row) => row.startsWith('2030,'));

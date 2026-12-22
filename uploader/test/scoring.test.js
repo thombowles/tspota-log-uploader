@@ -102,3 +102,34 @@ test('invalid QSOs and file errors are written the way the Apps Script sheet has
   ].join('\n'));
   assert.equal(fileErrorsText(result.fileErrors), 'File:bad.adi\n  Invalid ADIF file: Missing <EOH> tag.');
 });
+
+test('five-digit park numbers are read in full, wherever a park can be named', () => {
+  const parks = new Set(['US-3001', 'US-13588']);
+  for (const fields of [
+    { sig_info: 'US-13588' }, { sig_info: 'us13588' }, { sig_info: undefined, comment: 'POTA US-13588 tnx' },
+    { sig_info: undefined, app_n1mm_exchange1: 'US13588' }, { sig_info: undefined, comment: 'park us13588' },
+  ]) {
+    assert.deepEqual(score([contact(fields)], { parks }).parksWorkedList, ['US-13588'], JSON.stringify(fields));
+  }
+  const activated = (name, fields) => scoreSubmission({
+    ...base, parks, operatorClass: 'SOTXP', logs: [{ name, errors: [], qsos: [contact({ sig_info: undefined, ...fields })] }],
+  }).parksActivatedList;
+  assert.deepEqual(activated('log.adi', { my_sig_info: 'US-13588' }), ['US-13588']);
+  for (const name of ['K5AAA@US-13588-20300413.adi', 'K5AAA@US13588.adi']) assert.deepEqual(activated(name), ['US-13588'], name);
+  // Four-digit parks still work when other digits follow directly.
+  for (const name of ['K5AAA@US-3001-20300413.adi', 'K5AAA@US300120300413.adi']) assert.deepEqual(activated(name), ['US-3001'], name);
+  // A longer number is not cut down to a contest park.
+  assert.match(score([contact({ sig_info: 'US-30019' })], { parks }).invalidQsos[0].errors[0], /not in valid parks list: US-30019/);
+});
+
+test('the activator bonus starts at four parks; the one for working a station stays at three', () => {
+  const refs = ['US-3001', 'US-3002', 'US-3003', 'US-3004'];
+  const parks = new Set(refs);
+  const activate = (count) => score(
+    refs.slice(0, count).map((ref) => contact({ my_sig_info: ref, sig_info: undefined })), { parks, operatorClass: 'SOTXP' },
+  );
+  assert.equal(activate(3).totalBonusPoints, 0);
+  assert.equal(activate(4).totalBonusPoints, 50);
+  assert.equal(score(refs.slice(0, 2).map((ref) => contact({ sig_info: ref })), { parks }).totalBonusPoints, 0);
+  assert.equal(score(refs.slice(0, 3).map((ref) => contact({ sig_info: ref })), { parks }).totalBonusPoints, 50);
+});

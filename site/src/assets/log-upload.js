@@ -299,7 +299,7 @@ function summaryText(score) {
     'Bonus Points:',
     '-------------',
     `K5LRK Bonus: ${score.k5lrkBonus ? '+5' : '0'}`,
-    `Activate-3-Parks Bonus: ${score.activatorMultiParkBonus ? '+50' : '0'}`,
+    `Activate-4-Parks Bonus: ${score.activatorMultiParkBonus ? '+50' : '0'}`,
     `Work-Activator-In-3-Parks Bonus: ${score.hunterMultiParkBonus ? '+50' : '0'}`,
   );
   if (score.hunterMultiParkBonus) {
