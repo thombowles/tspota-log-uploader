@@ -3,8 +3,8 @@
   "name": "tspota-log-uploader",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  // The form is static and served straight from ./public; the Worker only
-  // runs for the paths below.
+  // ./public holds the admin pages' files and sends visitors to the website's
+  // form; the Worker only runs for the paths below.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

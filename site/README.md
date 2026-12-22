@@ -40,9 +40,13 @@ These live outside this site and need their own yearly update:
 
 ### Log uploader and entrants' photos
 
+The form (`src/_includes/log-upload-form.njk`, `src/assets/log-upload.js`) only
+sends files and shows the score. Logs are read and scored by the
+[uploader](../uploader/README.md), so contest rules never change here.
+
 Set `uploaderUrl` in `src/_data/site.json` to the log uploader Worker's address,
-with no slash at the end. That does three things: the Log Upload page shows the
-new uploader in place of the Apps Script one, Photos appears in the menu, and the
+with no slash at the end. That does three things: the Log Upload page shows
+its own form in place of the Apps Script one, Photos appears in the menu, and the
 Photos page shows the pictures approved in the uploader's admin page. The list is
 read each time someone opens the page, so approving a photo needs no change here.
 

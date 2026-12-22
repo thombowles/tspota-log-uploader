@@ -10,7 +10,7 @@ their score back; the organisers get one row per station.
 
 | Apps Script version | This version |
 | --- | --- |
-| HTML Service page | Static page in `public/` |
+| HTML Service page | The website's Log Upload page, in `../site/` |
 | `Code.gs` | `src/` (Worker) |
 | "Logs" sheet | `submissions` table in a D1 database, viewed at `/admin`, downloadable as CSV |
 | Drive folder for logs and photos | `files` / `file_data` tables in the same database |
@@ -72,9 +72,11 @@ you just set) and:
 
 Until both are done, submissions are refused or score nothing.
 
-To show the form inside another site, embed it in an `<iframe>`, as with the
-Apps Script version. A custom domain can be attached later in the Cloudflare
-dashboard without changing any code.
+The form is the Log Upload page of the website in [`../site/`](../site/README.md),
+which finds this Worker through `uploaderUrl` in `site/src/_data/site.json`.
+Opening this Worker's own address leads there; if the website's address changes,
+change `public/_redirects`. A custom domain can be attached later in the
+Cloudflare dashboard.
 
 When updating a site that is already deployed, run `npm run db:remote` before
 `npm run deploy`, so the database has what the new code expects.
@@ -151,7 +153,9 @@ Then, in a browser:
 
 1. Open <http://localhost:8787/admin/settings> (any user name, password `test`), paste
    the park list, and set the contest dates to cover the logs you will try.
-2. Open <http://localhost:8787/> and submit a log.
+2. In `../site/`, set `uploaderUrl` in `src/_data/site.json` to
+   `http://localhost:8787` (don't commit that), run `npm install` and
+   `npm run dev`, then submit a log at <http://localhost:8080/log-upload/>.
 3. Go back to `/admin` to see the entry, its stored files, and the CSV export.
 
 Local data lives in `uploader/.wrangler/`; delete that folder to start again.
@@ -160,7 +164,7 @@ Local data lives in `uploader/.wrangler/`; delete that folder to start again.
 
 | Path | What it is |
 | --- | --- |
-| `public/` | The form: `index.html`, `style.css`, `script.js` |
+| `public/` | The admin pages' style and script, and the redirect to the website's form |
 | `src/index.js` | Upload and submit endpoints |
 | `src/adif.js` | ADIF reading |
 | `src/scoring.js` | Contest rules: which QSOs count, and the score |
@@ -171,7 +175,7 @@ Local data lives in `uploader/.wrangler/`; delete that folder to start again.
 | `src/settings.js` | Contest dates |
 | `migrations/` | Database tables |
 | `test/` | `npm test` |
-| `tools/make-golden.mjs` | `npm run golden`: regenerates `test/fixtures/golden.json` from `../Code.gs` |
+| `tools/make-golden.mjs` | `npm run golden`: regenerates `test/fixtures/golden.json` from `../apps-script/log-uploader/Code.gs` |
 
 ### How a submission travels
 
