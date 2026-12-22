@@ -7,6 +7,20 @@ description: Official contest rules for Texas State Parks On The Air (TSPOTA).
 {% set dates = contest | contestDates -%}
 <p class="rules-meta">Rules last modified: {{ contest.rulesLastModified }}. Contest dates are for {{ contest.year }}. <button type="button" class="link" data-print>Print or save as PDF</button></p>
 
+<nav class="contents" aria-label="On this page">
+
+1. [Objective](#objective)
+1. [Contest Period](#contest-period)
+1. [Locations](#locations)
+1. [Modes, Bands, and Exchange](#modes-bands-and-exchange)
+1. [Operating Classes](#operating-classes)
+1. [Scoring](#scoring)
+1. [Awards and Certificates](#awards-and-certificates)
+1. [Log Submission](#log-submission)
+1. [Miscellaneous](#miscellaneous)
+
+</nav>
+
 ## Objective
 
 To encourage ham radio operators to visit Texas State Parks and experience the fun of Parks-on-the-Air activations, and to activate from as many of our Texas state parks over the contest weekend as possible. The entire process is largely based on the honor system (although we may cross-check logs for the top activators).

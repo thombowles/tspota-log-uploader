@@ -2,9 +2,10 @@
   { "text": "Home", "url": "/" },
   { "text": "About", "url": "/about/" },
   { "text": "Rules", "url": "/rules/" },
-  { "text": "Park Directory", "url": "/park-directory/" },
+  { "text": "Parks", "url": "/park-directory/" },
   { "text": "Register", "url": "/register/" },
-  { "text": "Scheduled Activations", "url": "/scheduled-activations/" },
+  { "text": "Activations", "url": "/scheduled-activations/" },
+  { "text": "Log Upload", "url": "/log-upload/" },
   { "text": "Scores", "url": "/scores/" },
   { "text": "FAQ", "url": "/faq/" }
 ]

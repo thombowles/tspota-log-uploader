@@ -139,12 +139,13 @@ async function registrationsPage(env, url) {
 <p>Contest: ${picker}</p>
 <p class="note">New registrations go to ${current}, which is what the Scheduled Activations page of the website shows. Times are Texas time.</p>
 <p>${rows.length} stations. <a href="/admin/export.csv?year=${year}">Download CSV</a></p>
-<div class="scroll"><table>
-<thead><tr>${SHEET_COLUMNS.map((c) => `<th>${c.name}</th>`).join('')}<th></th></tr></thead>
+<div class="scroll" tabindex="0" role="region" aria-label="Registrations"><table>
+<thead><tr>${SHEET_COLUMNS.map((c) => `<th>${c.name}</th>`).join('')}<th>Remove</th></tr></thead>
 <tbody>
 ${rows.map((r) => `<tr>${SHEET_COLUMNS.map((c) => `<td>${escapeHtml(c.value(r))}</td>`).join('')}<td><form method="post" action="/admin/remove">
 <input type="hidden" name="year" value="${year}"><input type="hidden" name="callsign" value="${escapeHtml(r.callsign)}">
-<button type="submit" aria-label="Remove ${escapeHtml(r.callsign)}">Remove</button></form></td></tr>`).join('\n')}
+<details><summary aria-label="Remove ${escapeHtml(r.callsign)}">Remove</summary><p>This can't be undone.</p>
+<button type="submit">Yes, remove ${escapeHtml(r.callsign)}</button></details></form></td></tr>`).join('\n')}
 </tbody>
 </table></div>
 <h2>Import from the spreadsheet</h2>

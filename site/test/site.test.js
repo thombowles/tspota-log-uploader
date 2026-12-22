@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { contestDates } from "../lib/dates.js";
+import { contestDates, logDeadlineUtc } from "../lib/dates.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const out = join(root, "_site");
@@ -14,6 +14,11 @@ test("dates are shown in Texas time and UTC", () => {
   const dates = contestDates({ startUtc: "2027-04-17T00:00:00Z", endUtc: "2027-04-19T00:00:00Z" });
   assert.deepEqual(dates.start, { date: "Friday, April 16", time: "7:00 PM CDT", utc: "Saturday 4/17 00:00 UTC" });
   assert.deepEqual(dates.end, { date: "Sunday, April 18", time: "7:00 PM CDT", utc: "Monday 4/19 00:00 UTC" });
+});
+
+test("the log deadline is the end of that day in Texas, after the contest", () => {
+  assert.equal(logDeadlineUtc({ year: 2027, logDeadline: "April 30" }), "2027-05-01T04:59:59.000Z");
+  assert.ok(logDeadlineUtc(contest) > new Date(contest.endUtc).toISOString());
 });
 
 // Easter Sunday as [month, day] (Gregorian calendar).

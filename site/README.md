@@ -16,7 +16,9 @@ Change these, then run `npm test`. Page wording rarely needs to change.
 | Scores: add the new year at the top of the list | `src/_data/scores.json` |
 
 The home page, rules, register button and scheduled activations heading all take
-the year and dates from `contest.json`. The tests fail if the dates don't match
+the year and dates from `contest.json`. The home page also changes its
+buttons by itself: register before the contest, who's activating during it, log
+upload until the deadline, then scores. The tests fail if the dates don't match
 the rule on the About page (third weekend of April, or the second when Easter
 falls on the third).
 
@@ -35,7 +37,10 @@ These live outside this site and need their own yearly update:
 | --- | --- |
 | Contact details, links, addresses of the embedded forms | `src/_data/site.json` |
 | Menu | `src/_data/nav.json` |
+| This site's own address, for link previews on Facebook and elsewhere. Change it when the domain moves | `url` in `src/_data/site.json` |
 | Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
+| Large photo at the top of the home page | the `photo` line in `src/index.njk` |
+| Logo | `src/assets/img/logo-small.png`, the one from tspota.org |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
 | Redirects from old addresses | `src/_redirects` |
 | Caching, and what pages may load from other addresses | `lib/headers.js` |

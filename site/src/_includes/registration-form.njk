@@ -1,11 +1,12 @@
 <form id="registration" class="form" data-api="{{ site.registrationUrl }}" novalidate>
   <p>
-    <label for="callsign">Call sign</label>
+    <label for="callsign">Callsign</label>
     <input type="text" id="callsign" class="upper" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15">
   </p>
   <p>
     <label for="name">Name</label>
-    <input type="text" id="name" required autocomplete="name" maxlength="100">
+    <input type="text" id="name" required autocomplete="name" maxlength="100" aria-describedby="name-help">
+    <span id="name-help" class="help">Shown on the website, in the list of scheduled activations.</span>
   </p>
   <p>
     <label for="email">Email</label>
@@ -14,12 +15,13 @@
   </p>
   <p>
     <label for="operatingClass">Operating class</label>
-    <select id="operatingClass" required>
+    <select id="operatingClass" required aria-describedby="class-help">
       <option value="">Select operating class</option>
-      <option value="SOTXP">SOTXP – Single Operator Texas State Park</option>
-      <option value="MSTXP">MSTXP – Multi-operator Single transmitter Texas State Park</option>
-      <option value="MMTXP">MMTXP – Multi-operator Multiple transmitter Texas State Park</option>
+      <option value="SOTXP">SOTXP – activator, one operator</option>
+      <option value="MSTXP">MSTXP – activator, several operators, one transmitter</option>
+      <option value="MMTXP">MMTXP – activator, several operators and transmitters</option>
     </select>
+    <span id="class-help" class="help"><a href="/rules/#operating-classes">About the classes</a></span>
   </p>
   <p>
     <label for="powerClass">Power class</label>
@@ -43,7 +45,7 @@
     <textarea id="comments" rows="5" maxlength="2000" aria-describedby="comments-help"></textarea>
     <span id="comments-help" class="help">If digital, which modes? Are you camping, or operating with a club? Comments are shown on the website.</span>
   </p>
-  <p id="message" class="form-error" role="alert" hidden></p>
+  <p id="message" class="form-error" role="alert" tabindex="-1" hidden></p>
   <button type="submit" id="submit" class="button">Submit registration</button>
 </form>
 <div id="done" class="form-done" role="status" tabindex="-1" hidden>
@@ -51,15 +53,15 @@
   <p><a href="/scheduled-activations/">See the scheduled activations</a></p>
   <p><button type="button" id="again" class="button secondary">Register another station</button></p>
 </div>
-<datalist id="parks"></datalist>
 <template id="location">
   <fieldset class="location">
     <legend></legend>
-    <p>
+    <div class="lookup">
       <label>Search by name or number
-        <input type="text" class="park" list="parks" autocomplete="off" spellcheck="false">
+        <input type="text" class="park" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" spellcheck="false">
       </label>
-    </p>
+      <ul role="listbox" aria-label="Parks" hidden></ul>
+    </div>
     <label><input type="checkbox" value="Friday"> Friday</label>
     <label><input type="checkbox" value="Saturday"> Saturday</label>
     <label><input type="checkbox" value="Sunday"> Sunday</label>

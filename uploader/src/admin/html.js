@@ -57,7 +57,7 @@ export function redirect(path, message) {
 // columns: { name, value: (row) => text, number?: boolean, html?: (row) => HTML }
 export function table(columns, rows, empty = 'Nothing here yet.') {
   const cls = (column) => (column.number ? ' class="number"' : '');
-  return `<div class="scroll"><table>
+  return `<div class="scroll" tabindex="0"><table>
 <thead><tr>${columns.map((c) => `<th${cls(c)}>${escapeHtml(c.name)}</th>`).join('')}</tr></thead>
 <tbody>
 ${rows.map((row) => `<tr>${columns.map((c) => `<td${cls(c)}>${c.html ? c.html(row) : escapeHtml(c.value(row))}</td>`).join('')}</tr>`).join('\n')
