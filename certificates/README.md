@@ -11,10 +11,16 @@ than the 10 ms of CPU the free plan allows a request.
 
 ## Deploying
 
+**Already set up on Tom's Cloudflare account** as the Worker `tspota-certificates`
+(database `tspota-logs`, shared with the log uploader). A change that adds a file to
+`migrations/` needs `npm run db:remote` run first. The steps below are for
+setting it up on another account.
+
 **Deploy the [log uploader](../uploader/README.md) first.** This Worker reads its
 database.
 
-1. Copy the `database_id` from `../uploader/wrangler.jsonc` into `wrangler.jsonc`.
+1. Copy the `database_id` from `../uploader/wrangler.jsonc` into `wrangler.jsonc`, in
+   place of the id there.
 2. Install, create this Worker's tables, deploy, and choose an admin password:
 
    ```bash
