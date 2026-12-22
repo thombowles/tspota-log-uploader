@@ -4,7 +4,7 @@ A port of the TSPOTA log uploader from Google Apps Script to a Cloudflare
 Worker. It runs on Cloudflare's free plan and needs no domain of its own: a
 deployed copy is reachable at `https://tspota-log-uploader.<your-subdomain>.workers.dev`.
 
-It does the same job as the Apps Script version at the top of this repository:
+It does the same job as the Apps Script version in `../apps-script/log-uploader/`:
 entrants fill in the form, add their ADIF logs and optional photos, and get
 their score back; the organisers get one row per station.
 
@@ -22,7 +22,7 @@ their score back; the organisers get one row per station.
 You need a free Cloudflare account and Node.js 20 or newer.
 
 ```bash
-cd worker
+cd uploader
 ```
 
 ```bash
@@ -119,7 +119,7 @@ No Cloudflare account is needed for this; everything runs locally. You need
 Node.js 20 or newer.
 
 ```bash
-cd worker
+cd uploader
 ```
 
 ```bash
@@ -148,7 +148,7 @@ Then, in a browser:
 2. Open <http://localhost:8787/> and submit a log.
 3. Go back to `/admin` to see the entry, its stored files, and the CSV export.
 
-Local data lives in `worker/.wrangler/`; delete that folder to start again.
+Local data lives in `uploader/.wrangler/`; delete that folder to start again.
 
 `npm test` runs the automated tests.
 
@@ -181,7 +181,7 @@ This shape exists for the free plan's limits, mainly its CPU allowance of
 ### Tests
 
 - `test/golden.test.js` scores made-up logs and compares the result with what
-  the Apps Script version (`Code.gs` at the top of this repository) computes for
+  the Apps Script version (`../apps-script/log-uploader/Code.gs`) computes for
   the same logs. The expected values are produced by running that script, not
   written by hand. After changing a rule in `Code.gs`, run `npm run golden` to
   refresh them, then make `src/scoring.js` agree.

@@ -1,8 +1,8 @@
 // Contest rules: QSO validation, duplicate detection and scoring.
 //
 // This is a port of validateQso / isDuplicateQso / calculateOverallScore from
-// the Apps Script version (Code.gs at the repository root) and is meant to give the
-// same result for the same files. test/parity.test.js runs both and compares.
+// the Apps Script version (apps-script/log-uploader/Code.gs) and is meant to give the
+// same result for the same files. test/golden.test.js compares the two.
 // Rule changes belong here, but expect that test to need updating with them.
 
 import { adifFileErrors, parseADIF } from './adif.js';

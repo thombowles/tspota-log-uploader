@@ -1,6 +1,6 @@
 // Regenerates test/fixtures/golden.json.
 //
-//   npm run golden          (uses Code.gs at the repository root)
+//   npm run golden          (uses apps-script/log-uploader/Code.gs)
 //   node tools/make-golden.mjs path/to/Code.gs
 //
 // Runs the deployed Apps Script version (its Code.gs) on the
@@ -218,7 +218,7 @@ function runAppsScript(code, testCase) {
   };
 }
 
-const codePath = process.argv[2] || new URL('../../Code.gs', import.meta.url);
+const codePath = process.argv[2] || new URL('../../apps-script/log-uploader/Code.gs', import.meta.url);
 const code = fs.readFileSync(codePath, 'utf8');
 const golden = {
   parks: PARKS,

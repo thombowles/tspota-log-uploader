@@ -1,9 +1,13 @@
-# TSPOTA log uploader
+# TSPOTA
 
-Log upload and scoring for Texas State Parks On The Air.
+Everything behind Texas State Parks On The Air (TSPOTA). Each folder is a
+separate piece with its own README and its own deployment.
 
-- The files in this folder are the Google Apps Script web app: `Code.gs`
-  (server), `HTML.html`, `JavaScript.html` and `Style.html` (the form), and
-  `appsscript.json`. The spreadsheet and folder ids and the contest dates are
-  not in the code; they are set as Script Properties in the Apps Script project.
-- [`worker/`](worker/README.md) is an experimental port to Cloudflare Workers.
+| Folder | What it is |
+| --- | --- |
+| `site/` | The TSPOTA website |
+| [`uploader/`](uploader/README.md) | Log upload, scoring, and the organisers' admin page: a Cloudflare Worker |
+| [`apps-script/log-uploader/`](apps-script/log-uploader) | The original Google Apps Script log uploader, which `uploader/` replaces |
+
+The Apps Script spreadsheet and folder ids and the contest dates are not in the
+code; they are set as Script Properties in the Apps Script project.
