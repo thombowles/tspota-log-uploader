@@ -1,0 +1,22 @@
+---
+layout: text.njk
+title: Park Directory
+pageClass: wide
+description: The Texas state parks that count in the TSPOTA contest, with their POTA references.
+---
+<div class="directory-tools" hidden>
+  <label for="park-search">Search parks by reference or name</label>
+  <div>
+    <input type="search" id="park-search" autocomplete="off">
+    <a class="button" href="/park-directory.csv" download="tspota-parks.csv">Download as CSV</a>
+  </div>
+  <p id="park-count" role="status">{{ parks.length }} parks</p>
+</div>
+<table id="parks">
+  <thead><tr><th scope="col">Park Reference</th><th scope="col">Park Name</th></tr></thead>
+  <tbody>
+  {%- for park in parks %}
+  <tr><td><a href="https://pota.app/#/park/{{ park.ref }}">{{ park.ref }}</a></td><td>{{ park.name }}</td></tr>
+  {%- endfor %}
+  </tbody>
+</table>

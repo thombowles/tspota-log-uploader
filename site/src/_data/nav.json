@@ -1,0 +1,10 @@
+[
+  { "text": "Home", "url": "/" },
+  { "text": "About", "url": "/about/" },
+  { "text": "Rules", "url": "/rules/" },
+  { "text": "Park Directory", "url": "/park-directory/" },
+  { "text": "Register", "url": "/register/" },
+  { "text": "Scheduled Activations", "url": "/scheduled-activations/" },
+  { "text": "Scores", "url": "/scores/" },
+  { "text": "FAQ", "url": "/faq/" }
+]
