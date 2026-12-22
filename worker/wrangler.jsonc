@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tspota-log-uploader",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // The form is static and served straight from ./public; the Worker only
+  // runs for the paths below.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tspota-logs",
+      // Replace with the id printed by `npx wrangler d1 create tspota-logs`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Used until the contest dates are set on the admin page. "YYYY-MM-DD HH:MM:SS", UTC.
+    "CONTEST_START_UTC": "2026-04-18 00:00:00",
+    "CONTEST_END_UTC": "2026-04-19 23:59:59",
+    // Working this station earns the 5-point bonus.
+    "HOST_CALLSIGN": "K5LRK"
+  },
+  "observability": { "enabled": true }
+}
