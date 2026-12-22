@@ -1,1 +1,4 @@
 .wrangler-local/
+# Downloaded backups and what is made from them hold email addresses.
+tspota-*.jsonl
+restore.sql

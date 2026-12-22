@@ -11,6 +11,7 @@ const KINDS = {
   'server-error': 'Server error',
   'browser-error': 'No answer from server',
   rescored: 'Score changed',
+  'backup-failed': 'Backup failed',
 };
 
 export async function activityPage(env, url) {

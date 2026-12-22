@@ -46,6 +46,13 @@ Create the database. The command prints a `database_id`; paste it into
 npx wrangler d1 create tspota-logs
 ```
 
+Create the storage for the nightly backups, and paste its `id` the same way,
+under `kv_namespaces`.
+
+```bash
+npx wrangler kv namespace create tspota-backups
+```
+
 Create the tables, then deploy. The deploy prints the site's address.
 
 ```bash
@@ -83,7 +90,7 @@ When updating a site that is already deployed, run `npm run db:remote` before
 
 ## The admin page
 
-`/admin` has five tabs. Everything is kept per contest year, taken from the
+`/admin` has six tabs. Everything is kept per contest year, taken from the
 contest dates, and only the latest submission from each station counts.
 
 - **Entries**: the standings. "Show every column" and "Download CSV" have the
@@ -98,6 +105,7 @@ contest dates, and only the latest submission from each station counts.
 - **Activity**: entries, refused files, errors and score changes from the last
   90 days, and logs uploaded but never submitted, searchable by callsign.
 - **Settings**: contest dates and the park list.
+- **Backups**: the nightly copies, to download.
 
 ### Answering "why is my score wrong?" or "it would not upload"
 
@@ -194,8 +202,10 @@ the repository; delete that folder to start again.
 | `src/admin/` | Admin pages |
 | `src/settings.js` | Contest dates |
 | `migrations/` | Database tables |
+| `src/backup.js` | Nightly backups |
 | `test/` | `npm test` |
 | `tools/sheet-to-sql.py` | Turns the old spreadsheet into SQL for past years |
+| `tools/restore.mjs` | Turns downloaded backups into SQL |
 | `tools/make-golden.mjs` | `npm run golden`: regenerates `test/fixtures/golden.json` from `../apps-script/log-uploader/Code.gs` |
 
 ### How a submission travels
@@ -218,6 +228,7 @@ This shape exists for the free plan's limits, mainly its CPU allowance of
   refresh them, then make `src/scoring.js` agree.
 - `test/worker.test.js` drives the real request handler against an in-memory
   database.
+- `test/backup.test.js` backs up a database, empties it, restores it and compares.
 - `test/adif.test.js` and `test/scoring.test.js` cover the parser and the rules
   the golden cases cannot express.
 
@@ -266,6 +277,49 @@ just before the mistake, in UTC:
 ```bash
 npx wrangler d1 time-travel restore tspota-logs --timestamp=2027-04-20T15:30:00Z
 ```
+
+## Backups
+
+Every night the Worker copies the whole database, all three Workers' tables, to
+separate storage (`src/backup.js`), for when the 7 days are not enough or the
+database itself is gone. The activity log and unsubmitted uploads are left out.
+
+- A night's copy is kept for 35 days, and that of the first of a month for 13
+  months. Each log and photo is copied once and kept until deleted by hand.
+- Only the admin pages hand them out. They hold email addresses, so keep
+  downloads private and out of the repository.
+- If someone asks to be deleted, delete their files under `files/<year>/` in the
+  `tspota-backups` storage too, in the Cloudflare dashboard. Their entry stays in
+  the older copies until those expire.
+- They are in the same Cloudflare account. Download one after each contest to
+  have a copy elsewhere.
+- A backup that fails is listed under Activity.
+- A new table must be added to `TABLES` in `src/backup.js`; a test checks.
+
+On the free plan this uses at most 800 of the 1,000 writes a day, some of
+the 1 GB, and one of the account's five cron triggers. Each run does a small
+piece, to stay within 10 ms of CPU, so after a busy contest weekend the photos
+can take more than one night. Backups shows how many are still waiting.
+
+### Restoring a backup
+
+Restore into a new database, so that nothing is overwritten and you can look
+before switching. Download the night and each contest's files from Backups, into
+`uploader/`.
+
+1. `npx wrangler d1 create tspota-logs-restored`, and put its name and id in the
+   `wrangler.jsonc` of `uploader/`, `registration/` and `certificates/`.
+2. Create the tables: in each of the three folders,
+   `npx wrangler d1 migrations apply tspota-logs-restored --remote`.
+3. Turn the downloads into SQL and load it:
+
+   ```bash
+   node tools/restore.mjs tspota-*.jsonl > restore.sql
+   npx wrangler d1 execute tspota-logs-restored --remote --file restore.sql
+   ```
+
+4. Look at the entries, then merge the changed `wrangler.jsonc` files. That
+   switches all three Workers over.
 
 ## Differences from the Apps Script version
 
