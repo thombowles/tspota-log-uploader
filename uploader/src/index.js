@@ -1,8 +1,8 @@
 // TSPOTA log uploader: Cloudflare Worker.
 //
-// The form (public/) uploads each log and photo in its own request, then
-// submits the form fields with the ids it got back. Splitting the work this
-// way keeps every request small: a log is parsed when it is uploaded, and the
+// The form is the website's Log Upload page (site/src/log-upload.md). It
+// uploads each log and photo in its own request, then submits the form fields
+// with the ids it got back. Splitting the work this way keeps every request small: a log is parsed when it is uploaded, and the
 // submit request only scores QSOs that are already parsed. That is what lets
 // large logs fit in the 10 ms of CPU a request gets on the Workers free plan.
 //
@@ -40,7 +40,7 @@ const FILE_ID = /^[0-9a-f-]{36}$/;
 const JPEG_BASE64 = '/9j/';
 const PNG_BASE64 = 'iVBORw0KGgo';
 const MAX_FORM_BYTES = 64_000;
-// public/script.js looks for "no longer available" to know it must upload again.
+// site/src/assets/log-upload.js looks for "no longer available" to know it must upload again.
 const FILES_GONE = 'Your uploaded files are no longer available. Please submit again.';
 
 // Thrown for problems the person submitting can fix; the message is shown to them.
@@ -60,6 +60,7 @@ export default {
       if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
         return await handleAdmin(request, env, url);
       }
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method === 'GET' && url.pathname === '/photos.json') return await photoFeed(env, url);
       if (request.method === 'GET' && url.pathname.startsWith('/photos/')) {
         return await publicPhoto(env, url.pathname.slice('/photos/'.length));
@@ -90,10 +91,18 @@ export default {
   },
 };
 
+// The form is on another address, so its page needs permission to use /api/.
+// The admin pages never get this.
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'content-type',
+  'access-control-max-age': '86400',
+};
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
   });
 }
 

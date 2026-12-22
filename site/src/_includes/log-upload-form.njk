@@ -1,0 +1,77 @@
+<form id="log-upload" class="form" data-api="{{ site.uploaderUrl }}" novalidate>
+  <p>
+    <label for="callsign">Station callsign</label>
+    <input type="text" id="callsign" class="upper" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15">
+  </p>
+  <p>
+    <label for="email">Email address</label>
+    <input type="email" id="email" required autocomplete="email" aria-describedby="email-help">
+    <span id="email-help" class="help">Not shown on the website.</span>
+  </p>
+  <p>
+    <label for="operatorClass">Operator class</label>
+    <select id="operatorClass" required>
+      <option value="">Select operator class</option>
+      <option value="SOTXP">SOTXP (Activator) – Single Operator Texas State Park</option>
+      <option value="MSTXP">MSTXP (Activator) – Multi-operator Single transmitter Texas State Park</option>
+      <option value="MMTXP">MMTXP (Activator) – Multi-operator Multiple transmitter</option>
+      <option value="SO">SO (Hunter) – Single Operator</option>
+    </select>
+  </p>
+  <p>
+    <label for="powerClass">Power class</label>
+    <select id="powerClass" required>
+      <option value="">Select power class</option>
+      <option value="QRP">QRP (≤ 5 watts CW/Digital, ≤ 10 watts Voice)</option>
+      <option value="LOW">LOW (≤ 150 watts)</option>
+      <option value="HIGH">HIGH (&gt; 150 watts)</option>
+    </select>
+  </p>
+  <div id="activator" hidden>
+    <p>
+      <label for="clubCallsign">Club callsign for the aggregate award (optional)</label>
+      <input type="text" id="clubCallsign" class="upper" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15">
+    </p>
+    <fieldset>
+      <legend>Photo and activation report bonus (optional)</legend>
+      <p>Submit one or more photos and an activation report to earn 50 bonus points.</p>
+      <div id="photo-drop" class="drop">
+        <span>Drop photos here, or</span>
+        <button type="button" id="choose-photos" class="button secondary">Select photos</button>
+        <input type="file" id="photos" accept="image/*" multiple hidden>
+      </div>
+      <ul id="photo-list" class="files" aria-label="Selected photos"></ul>
+      <fieldset id="consent" aria-describedby="consent-help" hidden>
+        <legend>Can we use your photos to help promote TSPOTA?</legend>
+        <label><input type="radio" name="photoConsent" value="yes"> Yes, you can use them</label>
+        <label><input type="radio" name="photoConsent" value="no"> No, please don't</label>
+        <span id="consent-help" class="help">If you say yes, your photos may appear on this website with your callsign and park. Your answer does not affect your score.</span>
+      </fieldset>
+      <p>
+        <label for="activationReport">Activation report</label>
+        <textarea id="activationReport" rows="5" maxlength="2000" aria-describedby="report-help"></textarea>
+        <span id="report-help" class="help">Briefly describe your activation and any contest highlights. Up to 2000 characters.</span>
+      </p>
+    </fieldset>
+  </div>
+  <fieldset>
+    <legend>Log files (.adi or .adif)</legend>
+    <div id="log-drop" class="drop">
+      <span>Drop log files here, or</span>
+      <button type="button" id="choose-logs" class="button secondary">Select log files</button>
+      <input type="file" id="logs" accept=".adi,.adif" multiple hidden>
+    </div>
+    <ul id="log-list" class="files" aria-label="Selected log files"></ul>
+  </fieldset>
+  <button type="submit" id="submit" class="button">Submit log</button>
+</form>
+<p id="message" class="form-error" role="alert" hidden></p>
+<p id="progress" role="status"></p>
+<div id="done" class="form-done" tabindex="-1" hidden>
+  <p><strong id="done-text"></strong></p>
+  <p><button type="button" id="copy" class="button">Copy Results to Clipboard</button></p>
+  <pre id="results" class="results"></pre>
+  <p><button type="button" id="again" class="button secondary">Submit another log</button></p>
+</div>
+<noscript><p>The log upload form needs JavaScript.</p></noscript>
+<script type="module" src="/assets/log-upload.js"></script>

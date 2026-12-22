@@ -396,3 +396,17 @@ test('reports add up and download as CSV', async () => {
   assert.equal((await admin('/admin')).includes('K5R1'), false);
   assert.match((await admin('/admin/submission/r1/check')), /"current":null.*is from 2029/);
 });
+
+test('the website can use the form endpoints from its own address, but not the admin pages', async () => {
+  const from = { origin: 'https://site.example' };
+  const preflight = await call('/api/submit', { method: 'OPTIONS', headers: { ...from, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-headers'), 'content-type');
+  // Refusals must be readable too, or the entrant would not see the reason.
+  for (const response of [preflight, await call('/api/submit', { method: 'POST', headers: from, body: '{}' })]) {
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  }
+  for (const init of [{ headers: { ...from, ...AUTH } }, { method: 'OPTIONS', headers: from }]) {
+    assert.equal((await call('/admin', init)).headers.get('access-control-allow-origin'), null);
+  }
+});

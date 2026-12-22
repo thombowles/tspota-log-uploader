@@ -9,4 +9,10 @@ title: Log Upload
 
 **Helpful Resources:** [Preparing N1MM+ logs](/faq/#n1mm) · [Preparing WSJTX logs](/faq/#wsjtx) · [What fields are required in my ADI/ADIF File?](/faq/#required-fields) · [Log submission rules](/rules/#log-submission)
 
-{{ embed(site.uploaderUrl or site.embeds.logUpload, "Log upload form", 1400) }}
+{% if site.uploaderUrl %}
+## Log upload form
+
+{% include "log-upload-form.njk" %}
+{% else %}
+{{ embed(site.embeds.logUpload, "Log upload form", 1400) }}
+{% endif %}
