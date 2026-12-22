@@ -14,7 +14,7 @@
 //   /admin...                            see admin/index.js
 
 import { handleAdmin } from './admin/index.js';
-import { pruneEventsStatement, recordEvent } from './events.js';
+import { cleanCallsign, pruneEventsStatement, recordEvent } from './events.js';
 import { photoFeed, publicPhoto } from './photos.js';
 import { contestWindow } from './settings.js';
 import { OPERATOR_CLASSES, POWER_MULTIPLIERS, readLog, scoreSubmission } from './scoring.js';
@@ -159,9 +159,9 @@ async function uploadFile(request, env, url) {
   const id = crypto.randomUUID();
   const [stored] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO files (id, kind, name, size, uploaded_at, errors, qsos) SELECT ?, ?, ?, ?, ?, ?, ?
+      `INSERT INTO files (id, kind, name, size, uploaded_at, errors, qsos, callsign) SELECT ?, ?, ?, ?, ?, ?, ?, ?
        WHERE (SELECT COALESCE(SUM(size), 0) FROM files WHERE submission_id IS NULL AND uploaded_at > ?) <= ${MAX_PENDING_BYTES}`,
-    ).bind(id, kind, name, text.length, new Date().toISOString(), errors, qsos, hoursAgo(PENDING_HOURS)),
+    ).bind(id, kind, name, text.length, new Date().toISOString(), errors, qsos, cleanCallsign(url.searchParams.get('callsign')), hoursAgo(PENDING_HOURS)),
     env.DB.prepare('INSERT INTO file_data (file_id, data) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM files WHERE id = ?1)')
       .bind(id, text),
   ]);

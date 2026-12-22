@@ -86,15 +86,17 @@ When updating a site that is already deployed, run `npm run db:remote` before
 `/admin` has five tabs. Everything is kept per contest year, taken from the
 contest dates, and only the latest submission from each station counts.
 
-- **Entries**: the standings. "Download CSV" has the same columns, in the same
-  order, as the "Logs" sheet. Open an entry for its details, log files and
+- **Entries**: the standings. "Show every column" and "Download CSV" have the
+  same columns as the "Logs" sheet. Open an entry for its details, log files and
   photos, and for "Every QSO, with why it did or did not count".
-- **Reports**: standings by class, club totals, parks, rejected QSOs, and the
-  score check. All but the score check can be downloaded as CSV.
+- **Reports**: everything the spreadsheet's other tabs worked out, always up to
+  date with the latest entries: top scores (with QRP), certificates earned, club
+  totals, parks activated, and year by year. Also rejected QSOs, entries with
+  problems, and the score check. All but the score check download as CSV.
 - **Photos**: photos to review. "Add to website" publishes one; "Take off
   website" withdraws it.
 - **Activity**: entries, refused files, errors and score changes from the last
-  90 days, searchable by callsign.
+  90 days, and logs uploaded but never submitted, searchable by callsign.
 - **Settings**: contest dates and the park list.
 
 ### Answering "why is my score wrong?" or "it would not upload"
@@ -107,6 +109,23 @@ contest dates, and only the latest submission from each station counts.
    open each one to save its new score. Scores never change on their own.
 
 An entry can only be checked again while the contest dates are set for its year.
+
+### Past years
+
+Each contest year is kept: changing the contest dates starts a new one, and the
+year links at the top of a page open the others.
+
+Entries from before the uploader moved here (2023 to 2026) come from the
+"TSPOTA Log Submissions" spreadsheet. Download it as .xlsx, run
+`python3 tools/sheet-to-sql.py sheet.xlsx > past-years.sql`, and load the result with
+`npx wrangler d1 execute tspota-logs --remote --file past-years.sql`. Both files
+hold email addresses, so keep them out of the repository. Imported entries are
+final for their year: a log uploaded for that year later is kept but not counted.
+Their log files are still in Google Drive, so they cannot be scored again here.
+
+The certificate download has its own copy of the 2025 and 2026 results (see
+[`../certificates/`](../certificates/README.md)) and follows the same award rules,
+in `certificates/src/certificate.js`. Change them in both places.
 
 ### Photos for the website
 
@@ -175,6 +194,7 @@ Local data lives in `uploader/.wrangler/`; delete that folder to start again.
 | `src/settings.js` | Contest dates |
 | `migrations/` | Database tables |
 | `test/` | `npm test` |
+| `tools/sheet-to-sql.py` | Turns the old spreadsheet into SQL for past years |
 | `tools/make-golden.mjs` | `npm run golden`: regenerates `test/fixtures/golden.json` from `../apps-script/log-uploader/Code.gs` |
 
 ### How a submission travels

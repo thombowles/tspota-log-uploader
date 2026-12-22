@@ -1,54 +1,99 @@
 // Reports. Each is a table that can also be downloaded as CSV, and counts only
 // the latest submission from each station.
 
-import { CURRENT } from '../submissions.js';
+import { CURRENT, countReasons, storedReasons } from '../submissions.js';
 import { csv, escapeHtml, page, pickYear, table } from './html.js';
 
 const lines = (text) => (text ? text.split('\n') : []);
 
+// The same as in certificates/src/certificate.js.
+const PARKS_FOR_CERTIFICATE = 5;
+
+const CLASSES = [
+  ['SO', 'Single Operator (Hunters)'], ['SOTXP', 'SOTXP'], ['MMTXP', 'MMTXP'], ['MSTXP', 'MSTXP'], ['', 'Class not recorded'],
+];
+
+const CALLSIGN = {
+  name: 'Callsign', value: (s) => s.callsign, html: (s) => `<a href="/admin/submission/${escapeHtml(s.id)}">${escapeHtml(s.callsign)}</a>`,
+};
+
+function clubTotals(entries) {
+  const clubs = new Map();
+  for (const s of entries) {
+    const name = s.club_callsign.toUpperCase();
+    if (!name) continue;
+    const club = clubs.get(name) || { club: name, score: 0, members: [] };
+    club.score += s.total_score;
+    club.members.push(s.callsign);
+    clubs.set(name, club);
+  }
+  return [...clubs.values()].sort((a, b) => b.score - a.score);
+}
+
+// A report whose rows have a `group` is shown as one table for each group.
+function reportTables(report, rows) {
+  if (rows.length === 0 || rows[0].group === undefined) return table(report.columns, rows);
+  return [...Map.groupBy(rows, (row) => row.group)]
+    .map(([group, groupRows]) => `<h2>${escapeHtml(group)} (${groupRows.length})</h2>\n${table(report.columns, groupRows)}`).join('\n');
+}
+
 const REPORTS = {
-  standings: {
-    title: 'Standings by class',
-    about: 'Rank within each operator class. Equal scores share a rank.',
-    select: 'callsign, operator_class, power_class, total_score, total_valid_qsos, parks_activated_multiplier, parks_worked_multiplier, club_callsign',
+  'top-scores': {
+    title: 'Top scores',
+    about: 'By operator class, then the QRP operators of every class. Equal scores share a place, as on the certificates.',
+    select: 'id, callsign, email, operator_class, power_class, total_score, total_valid_qsos, club_callsign',
     build(entries) {
-      const sorted = [...entries].sort((a, b) => a.operator_class.localeCompare(b.operator_class) || b.total_score - a.total_score);
-      let place = 0;
-      return sorted.map((s, i) => {
-        const previous = sorted[i - 1];
-        place = previous?.operator_class === s.operator_class ? place + 1 : 1;
-        const tied = place > 1 && previous.total_score === s.total_score;
-        s.rank = tied ? previous.rank : place;
-        return s;
-      });
+      const byScore = [...entries].sort((a, b) => b.total_score - a.total_score);
+      const ranked = (group, rows) => {
+        let place = 0;
+        let last = null;
+        return rows.map((s) => {
+          if (s.total_score !== last) place++;
+          last = s.total_score;
+          return { ...s, group, place };
+        });
+      };
+      return [
+        ...CLASSES.flatMap(([id, name]) => ranked(name, byScore.filter((s) => s.operator_class === id))),
+        ...ranked('Top QRP operators', byScore.filter((s) => s.power_class === 'QRP')),
+      ];
     },
     columns: [
+      { name: 'Place', number: true, value: (s) => s.place },
+      CALLSIGN,
+      { name: 'Email', value: (s) => s.email },
+      { name: 'Total score', number: true, value: (s) => s.total_score },
       { name: 'Class', value: (s) => s.operator_class },
-      { name: 'Rank', number: true, value: (s) => s.rank },
-      { name: 'Callsign', value: (s) => s.callsign },
-      { name: 'Score', number: true, value: (s) => s.total_score },
       { name: 'Power', value: (s) => s.power_class },
       { name: 'Valid QSOs', number: true, value: (s) => s.total_valid_qsos },
-      { name: 'Parks activated', number: true, value: (s) => s.parks_activated_multiplier },
-      { name: 'Parks worked', number: true, value: (s) => s.parks_worked_multiplier },
       { name: 'Club', value: (s) => s.club_callsign },
     ],
+  },
+  certificates: {
+    title: 'Certificates',
+    about: 'Who has earned each certificate so far. These are the same rules as the website\'s certificate download; places are under Top scores.',
+    select: 'id, callsign, email, club_callsign, total_score, k5lrk_bonus, multi_park_bonus, parks_activated, parks_worked',
+    build(entries) {
+      const clubs = clubTotals(entries);
+      const best = Math.max(0, ...clubs.map((club) => club.score));
+      const winners = new Set(clubs.filter((club) => best > 0 && club.score === best).map((club) => club.club));
+      const award = (group, earned, detail) => entries.filter(earned).map((s) => ({ ...s, group, detail: detail(s) }));
+      const parks = (column) => [(s) => lines(s[column]).length >= PARKS_FOR_CERTIFICATE, (s) => `${lines(s[column]).length} parks`];
+      return [
+        ...award('Club Aggregate Award', (s) => winners.has(s.club_callsign.toUpperCase()), (s) => `${s.club_callsign.toUpperCase()}: ${best} points together`),
+        ...award('K5LRK Special Event Certificate', (s) => s.k5lrk_bonus, () => 'Worked K5LRK'),
+        ...award('Activate 5 Parks Certificate', ...parks('parks_activated')),
+        ...award('Work 5 Parks Certificate', ...parks('parks_worked')),
+        ...award('Multiple Parks Bonus', (s) => s.multi_park_bonus, () => 'Three or more parks'),
+      ];
+    },
+    columns: [CALLSIGN, { name: 'Email', value: (s) => s.email }, { name: 'Earned by', value: (s) => s.detail }],
   },
   clubs: {
     title: 'Club totals',
     about: 'The scores of every entry that named a club, added together.',
     select: 'callsign, club_callsign, total_score',
-    build(entries) {
-      const clubs = new Map();
-      for (const s of entries) {
-        if (!s.club_callsign) continue;
-        const club = clubs.get(s.club_callsign) || { club: s.club_callsign, score: 0, members: [] };
-        club.score += s.total_score;
-        club.members.push(s.callsign);
-        clubs.set(s.club_callsign, club);
-      }
-      return [...clubs.values()].sort((a, b) => b.score - a.score);
-    },
+    build: clubTotals,
     columns: [
       { name: 'Club', value: (c) => c.club },
       { name: 'Total score', number: true, value: (c) => c.score },
@@ -57,8 +102,9 @@ const REPORTS = {
     ],
   },
   parks: {
-    title: 'Parks',
+    title: 'Parks activated',
     about: 'Every park on the list: who activated it, and how many entries worked it.',
+    summary: (parks) => `${parks.filter((p) => p.activators.length > 0).length} unique parks activated`,
     select: 'callsign, parks_activated, parks_worked',
     build(entries, parkList) {
       const parks = new Map(parkList.map((park) => [park, { park, activators: [], hunters: 0 }]));
@@ -86,17 +132,11 @@ const REPORTS = {
     build(entries) {
       const reasons = new Map();
       for (const s of entries) {
-        if (!s.invalid_qsos) continue;
-        // Each QSO is three lines (see invalidQsosText); the last is its reasons.
-        for (const block of s.invalid_qsos.split('\n\n')) {
-          const parts = block.split('\n');
-          if (parts.length < 3) continue; // "(n more not listed)"
-          for (const reason of parts[parts.length - 1].split('; ')) {
-            const entry = reasons.get(reason) || { reason, qsos: 0, stations: new Set() };
-            entry.qsos++;
-            entry.stations.add(s.callsign);
-            reasons.set(reason, entry);
-          }
+        for (const reason of storedReasons(s.invalid_qsos).flat()) {
+          const entry = reasons.get(reason) || { reason, qsos: 0, stations: new Set() };
+          entry.qsos++;
+          entry.stations.add(s.callsign);
+          reasons.set(reason, entry);
         }
       }
       return [...reasons.values()].sort((a, b) => b.qsos - a.qsos);
@@ -106,6 +146,49 @@ const REPORTS = {
       { name: 'QSOs', number: true, value: (r) => r.qsos },
       { name: 'Entries', number: true, value: (r) => r.stations.size },
       { name: 'Stations', value: (r) => [...r.stations].join(', ') },
+    ],
+  },
+  problems: {
+    title: 'Entries with problems',
+    about: 'Entries with rejected QSOs or files that could not be read, the most affected first. Open one for every detail.',
+    select: 'id, callsign, email, total_valid_qsos, invalid_qso_count, invalid_qsos, file_errors',
+    build: (entries) => entries.filter((s) => s.invalid_qso_count > 0 || s.file_errors || s.total_valid_qsos === 0)
+      .sort((a, b) => (a.total_valid_qsos > 0) - (b.total_valid_qsos > 0) || b.invalid_qso_count - a.invalid_qso_count),
+    columns: [
+      CALLSIGN,
+      { name: 'Email', value: (s) => s.email },
+      { name: 'Valid QSOs', number: true, value: (s) => s.total_valid_qsos },
+      { name: 'Rejected QSOs', number: true, value: (s) => s.invalid_qso_count },
+      { name: 'Main reasons', value: (s) => countReasons(storedReasons(s.invalid_qsos)).slice(0, 3).map(([reason, n]) => `${reason} (${n})`).join('; ') },
+      { name: 'File errors', value: (s) => s.file_errors },
+    ],
+  },
+  years: {
+    title: 'Year by year',
+    about: 'Entries, unique parks activated and QSOs in each contest. Classes and QSOs were not recorded before 2025.',
+    allYears: true,
+    select: 'contest_year, operator_class, total_valid_qsos, parks_activated',
+    build(entries) {
+      const years = new Map();
+      for (const s of entries) {
+        const year = years.get(s.contest_year) || { year: s.contest_year, entries: 0, activators: 0, hunters: 0, qsos: 0, parks: new Set() };
+        year.entries++;
+        if (s.operator_class === 'SO') year.hunters++;
+        else if (s.operator_class) year.activators++;
+        year.qsos += s.total_valid_qsos;
+        for (const park of lines(s.parks_activated)) year.parks.add(park);
+        years.set(s.contest_year, year);
+      }
+      return [...years.values()].sort((a, b) => b.year - a.year);
+    },
+    columns: [
+      { name: 'Year', value: (y) => y.year },
+      { name: 'Entries', number: true, value: (y) => y.entries },
+      { name: 'Activators', number: true, value: (y) => (y.activators + y.hunters ? y.activators : '') },
+      { name: 'Hunters', number: true, value: (y) => (y.activators + y.hunters ? y.hunters : '') },
+      { name: 'Unique parks activated', number: true, value: (y) => y.parks.size },
+      { name: 'Valid QSOs', number: true, value: (y) => y.qsos || '' },
+      { name: 'Parks', value: (y) => [...y.parks].sort().join(', ') },
     ],
   },
 };
@@ -121,23 +204,29 @@ export async function reportsPage(env, url, path) {
   const report = REPORTS[name];
 
   const { year, picker } = await pickYear(env, url);
+  const select = `SELECT ${report.select} FROM submissions s WHERE ${CURRENT}`;
   const [entries, parks] = await env.DB.batch([
-    env.DB.prepare(`SELECT ${report.select} FROM submissions s WHERE s.contest_year = ? AND ${CURRENT} ORDER BY s.callsign`).bind(year),
+    report.allYears ? env.DB.prepare(select) : env.DB.prepare(`${select} AND s.contest_year = ? ORDER BY s.callsign`).bind(year),
     env.DB.prepare('SELECT reference FROM parks ORDER BY reference'),
   ]);
   const rows = report.build(entries.results, parks.results.map((row) => row.reference));
-  if (asCsv) return csv(`tspota-${year}-${name}.csv`, report.columns, rows);
-  return page(`${report.title}, ${year}`, 'reports', url, `
+  if (asCsv) {
+    const group = rows[0]?.group === undefined ? [] : [{ name: 'List', value: (row) => row.group }];
+    return csv(`tspota-${report.allYears ? '' : `${year}-`}${name}.csv`, [...group, ...report.columns], rows);
+  }
+  return page(report.allYears ? report.title : `${report.title}, ${year}`, 'reports', url, `
 <p><a href="/admin/reports?year=${year}">← All reports</a> · <a href="/admin/reports/${name}.csv?year=${year}">Download CSV</a></p>
-${picker}
+${report.allYears ? '' : picker}
 <p class="note">${escapeHtml(report.about)}</p>
-${table(report.columns, rows)}`);
+${report.summary ? `<p><strong>${escapeHtml(report.summary(rows))}</strong></p>` : ''}
+${reportTables(report, rows)}`);
 }
 
 async function summaryPage(env, url) {
   const { year, picker } = await pickYear(env, url);
   const { results: [t] } = await env.DB.prepare(
-    `SELECT COUNT(*) AS entries, COALESCE(SUM(operator_class != 'SO'), 0) AS activators,
+    `SELECT COUNT(*) AS entries, COALESCE(SUM(operator_class NOT IN ('', 'SO')), 0) AS activators,
+            COALESCE(SUM(operator_class = 'SO'), 0) AS hunters,
             COALESCE(SUM(total_valid_qsos), 0) AS valid, COALESCE(SUM(invalid_qso_count), 0) AS invalid,
             COALESCE(SUM(cw_qsos), 0) AS cw, COALESCE(SUM(phone_qsos), 0) AS phone, COALESCE(SUM(digital_qsos), 0) AS digital
      FROM submissions s WHERE s.contest_year = ? AND ${CURRENT}`,
@@ -146,7 +235,7 @@ async function summaryPage(env, url) {
   return page(`Reports, ${year}`, 'reports', url, `
 ${picker}
 <table class="details">
-  <tr><th>Entries</th><td>${t.entries} (${t.activators} activators, ${t.entries - t.activators} hunters)</td></tr>
+  <tr><th>Entries</th><td>${t.entries}${t.activators + t.hunters > 0 ? ` (${t.activators} activators, ${t.hunters} hunters)` : ''}</td></tr>
   <tr><th>Valid QSOs</th><td>${t.valid} (CW ${t.cw}, phone ${t.phone}, digital ${t.digital})</td></tr>
   <tr><th>Rejected QSOs</th><td>${t.invalid}</td></tr>
 </table>
@@ -161,12 +250,13 @@ ${link('score-check', 'Score check', SCORE_CHECK_ABOUT)}
 async function scoreCheckPage(env, url) {
   const { year, picker } = await pickYear(env, url);
   const { results } = await env.DB.prepare(
-    `SELECT s.id, s.callsign, s.total_score FROM submissions s WHERE s.contest_year = ? AND ${CURRENT} ORDER BY s.callsign`,
+    `SELECT s.id, s.callsign, s.total_score FROM submissions s WHERE s.contest_year = ? AND s.imported = 0 AND ${CURRENT} ORDER BY s.callsign`,
   ).bind(year).all();
   return page(`Score check, ${year}`, 'reports', url, `
 <p><a href="/admin/reports?year=${year}">← All reports</a></p>
 ${picker}
-<p class="note">${SCORE_CHECK_ABOUT} Nothing is changed until you open an entry and save its new score.</p>
+<p class="note">${SCORE_CHECK_ABOUT} Nothing is changed until you open an entry and save its new score.
+  Entries imported from the spreadsheet are not listed, because their logs are not stored here.</p>
 <p><button type="button" id="check">Check ${results.length} entries</button> <span id="progress" role="status"></span></p>
 ${table([
     { name: 'Callsign', html: (s) => `<a href="/admin/submission/${escapeHtml(s.id)}">${escapeHtml(s.callsign)}</a>` },

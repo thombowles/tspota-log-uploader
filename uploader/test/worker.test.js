@@ -179,7 +179,7 @@ test('submitting again replaces the earlier entry in the standings and the expor
   assert.equal(current.match(/>K5AAA</g).length, 1);
   const all = await (await call('/admin?all=1', { headers: AUTH })).text();
   assert.equal(all.match(/>K5AAA</g).length, 2);
-  assert.match(all, /\(replaced\)/);
+  assert.match(all, /\(not counted\)/);
 
   const csv = await (await call('/admin/export.csv', { headers: AUTH })).text();
   const lines = csv.replace(/^\ufeff/, '').trim().split('\r\n');
@@ -384,10 +384,13 @@ test('reports add up and download as CSV', async () => {
      VALUES (?, '2029-04-15T00:00:00Z', 2029, ?, 'x@example.com', ?, ?, 'LOW', ?, 0, 1, 0, 1, 1, ?, 'US-3002', 2, 1, 0, 0, 0, 0, 0, 0)`,
   ).bind(id, callsign, club, cls, score, cls === 'SO' ? '' : 'US-3001')));
   const rows = async (name) => (await admin(`/admin/reports/${name}.csv?year=2029`)).replace(/^\ufeff/, '').trim().split('\r\n').slice(1);
-  assert.deepEqual((await rows('standings')).map((row) => row.split(',').slice(0, 4).join()), ['SO,1,K5R1,900', 'SO,1,K5R2,900', 'SO,3,K5R3,100', 'SOTXP,1,K5R4,50']);
+  assert.deepEqual((await rows('top-scores')).map((row) => row.split(',').slice(0, 5).join()), [
+    'Single Operator (Hunters),1,K5R1,x@example.com,900', 'Single Operator (Hunters),1,K5R2,x@example.com,900',
+    'Single Operator (Hunters),2,K5R3,x@example.com,100', 'SOTXP,1,K5R4,x@example.com,50',
+  ]);
   assert.deepEqual(await rows('clubs'), ['W5CLB,1800,2,"K5R1, K5R2"']);
   assert.deepEqual((await rows('parks')).slice(0, 2), ['US-3001,1,0,K5R4', 'US-3002,0,4,']);
-  for (const name of ['standings', 'clubs', 'parks', 'rejections', 'score-check']) {
+  for (const name of ['top-scores', 'certificates', 'clubs', 'parks', 'rejections', 'problems', 'years', 'score-check']) {
     assert.equal((await call(`/admin/reports/${name}`, { headers: AUTH })).status, 200, name);
   }
   assert.match(await admin('/admin/reports?year=2029'), /4 \(1 activators, 3 hunters\)/);
@@ -409,4 +412,66 @@ test('the website can use the form endpoints from its own address, but not the a
   for (const init of [{ headers: { ...from, ...AUTH } }, { method: 'OPTIONS', headers: from }]) {
     assert.equal((await call('/admin', init)).headers.get('access-control-allow-origin'), null);
   }
+});
+
+// ---- What the spreadsheet used to work out ----------------------------------
+
+const csvRows = async (name, year) => (await admin(`/admin/reports/${name}.csv?year=${year}`)).replace(/^\ufeff/, '').trim().split('\r\n').slice(1);
+const insertEntry = (fields) => {
+  const row = {
+    submitted_at: '2024-04-15T00:00:00Z', email: 'x@example.com', operator_class: 'SOTXP', power_class: 'LOW', total_score: 0, cw_qsos: 0,
+    phone_qsos: 0, digital_qsos: 0, total_valid_qsos: 1, qso_points: 1, power_multiplier: 2, parks_worked_multiplier: 0,
+    parks_activated_multiplier: 0, k5lrk_bonus: 0, multi_park_bonus: 0, photo_report_bonus: 0, total_bonus_points: 0, invalid_qso_count: 0, ...fields,
+  };
+  return env.DB.prepare(`INSERT INTO submissions (${Object.keys(row)}) VALUES (${Object.keys(row).map(() => '?')})`).bind(...Object.values(row));
+};
+
+test('a new log shows up at once in the certificates, top scores and yearly parks', async () => {
+  await adminPost('/admin/parks', { parks: 'US-3001 US-3002 US-3003 US-3004 US-3005' });
+  const logs = [];
+  for (let park = 1; park <= 5; park++) {
+    logs.push((await upload('log', `K5CER@US-300${park}-20300413.adi`, HEADER + record('K5LRK', `<SIG_INFO:7>US-300${park} `))).id);
+  }
+  const { overallScore } = await submit({ callsign: 'K5CER', operatorClass: 'SOTXP', powerClass: 'QRP', clubCallsign: 'W5BIG', logIds: logs });
+  const mine = (await csvRows('certificates', 2030)).filter((row) => row.includes(',K5CER,'));
+  assert.deepEqual(mine, [
+    `Club Aggregate Award,K5CER,operator@example.com,W5BIG: ${overallScore.totalScore} points together`,
+    'K5LRK Special Event Certificate,K5CER,operator@example.com,Worked K5LRK',
+    'Activate 5 Parks Certificate,K5CER,operator@example.com,5 parks',
+    'Work 5 Parks Certificate,K5CER,operator@example.com,5 parks',
+    'Multiple Parks Bonus,K5CER,operator@example.com,Three or more parks',
+  ]);
+  assert.equal((await csvRows('top-scores', 2030)).filter((row) => /^(SOTXP|Top QRP operators),1,K5CER,/.test(row)).length, 2);
+  const year = (await csvRows('years', 2030)).find((row) => row.startsWith('2030,'));
+  assert.match(year, /,"US-3001, US-3002, US-3003, US-3004, US-3005"$/);
+  assert.match(await admin('/admin/reports/parks'), /5 unique parks activated/);
+});
+
+test('entries imported from the spreadsheet are that year\'s results', async () => {
+  await env.DB.batch([
+    insertEntry({
+      id: 'old', contest_year: 2024, callsign: 'K5OLD', total_score: 70, imported: 1, drive_files: 'K5OLD_log.adi', invalid_qso_count: 2,
+      invalid_qsos: 'time\nCall:A\nDuplicate\n\ntime\nCall:B\nDuplicate; Invalid frequency or band',
+    }),
+    insertEntry({ id: 'late', contest_year: 2024, callsign: 'K5OLD', total_score: 999, submitted_at: '2026-01-01T00:00:00Z' }),
+    insertEntry({ id: 'other', contest_year: 2024, callsign: 'K5TST', total_score: 5 }),
+  ]);
+  assert.deepEqual((await csvRows('top-scores', 2024)).map((row) => row.split(',')[2]), ['K5OLD']);
+  assert.match(await admin('/admin?year=2024'), /2 more uploads are not counted/);
+  assert.match(await admin('/admin?year=2024&all=1&columns=all'), /999/);
+  assert.deepEqual(await csvRows('problems', 2024), ['K5OLD,x@example.com,1,2,Duplicate (2); Invalid frequency or band (1),']);
+  const entry = await admin('/admin/submission/old');
+  assert.match(entry, /K5OLD_log\.adi/);
+  assert.match(entry, /<td>Duplicate<\/td><td class="number">2</);
+  assert.match(entry, /cannot be checked again/);
+  // With no logs stored here, scoring it again would give 0.
+  await adminPost('/admin/submission/old/rescore', {});
+  assert.equal((await env.DB.prepare("SELECT total_score FROM submissions WHERE id = 'old'").first()).total_score, 70);
+});
+
+test('a log that was uploaded but never submitted is listed with its callsign', async () => {
+  await call('/api/files?kind=log&name=lost.adi&callsign=k5los', { method: 'POST', body: record('W5AAA') });
+  assert.equal((await admin('/admin/activity?callsign=K5LOS')).includes('lost.adi'), false); // still filling in the form
+  await env.DB.prepare('UPDATE files SET uploaded_at = ? WHERE name = ?').bind(new Date(Date.now() - 600_000).toISOString(), 'lost.adi').run();
+  assert.match(await admin('/admin/activity?callsign=K5LOS'), /lost\.adi<\/a><\/td><td class="number">0<\/td><td>Invalid ADIF file: Missing &lt;EOH&gt; tag/);
 });

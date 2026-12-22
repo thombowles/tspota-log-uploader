@@ -16,11 +16,19 @@ const KINDS = {
 export async function activityPage(env, url) {
   const callsign = cleanCallsign(url.searchParams.get('callsign'));
   const problems = url.searchParams.get('problems') === '1';
-  const { results } = await env.DB.prepare(
+  const [events, waiting] = await env.DB.batch([
+    env.DB.prepare(
     `SELECT at, kind, callsign, file_name, message FROM events
      WHERE (?1 = '' OR callsign = ?1) AND (?2 = 0 OR kind NOT IN ('submitted', 'rescored'))
      ORDER BY id DESC LIMIT ${LIMIT}`,
-  ).bind(callsign, problems ? 1 : 0).all();
+    ).bind(callsign, problems ? 1 : 0),
+    // Someone may still be filling in the form, so not the last few minutes.
+    env.DB.prepare(
+      `SELECT id, callsign, name, uploaded_at, errors, json_array_length(qsos) AS qsos FROM files
+       WHERE submission_id IS NULL AND kind = 'log' AND uploaded_at < ?2 AND (?1 = '' OR callsign = ?1)
+       ORDER BY uploaded_at DESC LIMIT ${LIMIT}`,
+    ).bind(callsign, new Date(Date.now() - 5 * 60_000).toISOString()),
+  ]);
 
   return page('Activity', 'activity', url, `
 <p class="note">Entries, refused files and errors from the last 90 days, newest first, up to ${LIMIT}. Times are UTC.</p>
@@ -35,5 +43,16 @@ ${table([
     { name: 'Callsign', value: (e) => e.callsign },
     { name: 'File', value: (e) => e.file_name },
     { name: 'Details', value: (e) => e.message },
-  ], results, 'Nothing recorded.')}`);
+  ], events.results, 'Nothing recorded.')}
+
+<h2>Logs uploaded but never submitted</h2>
+<p class="note">The file arrived, but the entry was not finished. These are deleted after about a day.
+  For entries that were scored but lost QSOs, see <a href="/admin/reports/problems">Entries with problems</a>.</p>
+${table([
+    { name: 'Uploaded', value: (f) => utc(f.uploaded_at) },
+    { name: 'Callsign', value: (f) => f.callsign },
+    { name: 'File', html: (f) => `<a href="/admin/file/${escapeHtml(f.id)}">${escapeHtml(f.name)}</a>` },
+    { name: 'QSOs read', number: true, value: (f) => f.qsos },
+    { name: 'File errors', value: (f) => JSON.parse(f.errors).join(' ') },
+  ], waiting.results, 'None.')}`);
 }

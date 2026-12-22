@@ -2,35 +2,45 @@
 
 import { eventStatement } from '../events.js';
 import { imageResponse } from '../photos.js';
-import { CURRENT, rescore } from '../submissions.js';
+import { CURRENT, countReasons, rescore, storedReasons } from '../submissions.js';
 import { csv, escapeHtml, page, pickYear, redirect, table, utc } from './html.js';
 
 export async function entriesPage(env, url) {
   const { year, picker } = await pickYear(env, url);
   const showAll = url.searchParams.get('all') === '1';
-  const [submissions, parks] = await env.DB.batch([
+  const everyColumn = url.searchParams.get('columns') === 'all';
+  const [submissions, counts, parks] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT s.id, s.submitted_at, s.callsign, s.club_callsign, s.operator_class, s.power_class, s.total_score,
-              s.total_valid_qsos, s.invalid_qso_count, s.file_errors != '' AS has_file_errors,
+      `SELECT ${everyColumn ? 's.*,' : `s.id, s.submitted_at, s.callsign, s.club_callsign, s.operator_class, s.power_class,
+              s.total_score, s.total_valid_qsos, s.invalid_qso_count, s.file_errors != '' AS has_file_errors,`}
               ${CURRENT} AS is_current
        FROM submissions s WHERE s.contest_year = ? ${showAll ? '' : `AND ${CURRENT}`}
        ORDER BY s.total_score DESC, s.submitted_at`,
     ).bind(year),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM submissions s WHERE s.contest_year = ? AND NOT ${CURRENT}`).bind(year),
     env.DB.prepare('SELECT COUNT(*) AS n FROM parks'),
   ]);
+  const others = counts.results[0].n;
+  const link = (label, all, columns) => {
+    const query = new URLSearchParams({ year, ...(all && { all: 1 }), ...(columns && { columns: 'all' }) });
+    return `<a href="/admin?${escapeHtml(query)}">${label}</a>`;
+  };
+  const callsign = {
+    name: 'Callsign',
+    html: (s) => `<a href="/admin/submission/${escapeHtml(s.id)}">${escapeHtml(s.callsign)}</a>${s.is_current ? '' : ' <span class="note">(not counted)</span>'}`,
+  };
 
   return page('Entries', 'entries', url, `
 ${picker}
 ${parks.results[0].n === 0 ? '<p class="notice">The park list is empty. Logs cannot be scored until it is filled in under <a href="/admin/settings">Settings</a>.</p>' : ''}
 <p>
-  <a href="/admin/export.csv?year=${year}">Download CSV</a> ·
-  ${showAll ? `<a href="/admin?year=${year}">Show only the latest submission per station</a>` : `<a href="/admin?year=${year}&amp;all=1">Also show replaced submissions</a>`}
+  ${link(everyColumn ? 'Show fewer columns' : 'Show every column', showAll, !everyColumn)} ·
+  <a href="/admin/export.csv?year=${year}">Download CSV with every column</a>
 </p>
-${table([
-    {
-      name: 'Callsign',
-      html: (s) => `<a href="/admin/submission/${escapeHtml(s.id)}">${escapeHtml(s.callsign)}</a>${s.is_current ? '' : ' <span class="note">(replaced)</span>'}`,
-    },
+${others > 0 ? `<p>${others} more ${others === 1 ? 'upload is' : 'uploads are'} not counted, because the station sent another one or the year's results were already
+  imported from the spreadsheet. ${link(showAll ? 'Hide them' : 'Show them', !showAll, everyColumn)}</p>` : ''}
+${table(everyColumn ? [callsign, ...CSV_COLUMNS.filter(({ name }) => name !== 'Callsign').map(fullColumn)] : [
+    callsign,
     { name: 'Class', value: (s) => s.operator_class },
     { name: 'Power', value: (s) => s.power_class },
     { name: 'Score', number: true, value: (s) => s.total_score },
@@ -41,17 +51,35 @@ ${table([
   ], submissions.results, 'No submissions yet.')}`);
 }
 
-function notFound() {
-  return new Response('Not found', { status: 404 });
+// Long cells are folded, and cut short so that a whole year stays one page.
+const MAX_CELL = 2000;
+const FOLDED = {
+  'Invalid QSOs': (s) => `${s.invalid_qso_count} QSOs`,
+  'File Errors': () => 'Show',
+  'Activation Report': () => 'Show',
+};
+function fullColumn(column) {
+  if (column.name === 'File URLs') {
+    return { name: 'Files', html: (s) => (s.drive_files ? `<details><summary>${s.drive_files.split('\n').length} in Google Drive</summary><pre>${escapeHtml(s.drive_files)}</pre></details>` : `<a href="/admin/submission/${escapeHtml(s.id)}#files">Open</a>`) };
+  }
+  if (column.name === 'Log Submission Time') return { name: column.name, value: (s) => utc(s.submitted_at) };
+  if (column.name === 'Parks Activated' || column.name === 'Parks Worked') {
+    return { name: column.name, html: (s) => `<span class="parks">${escapeHtml(column.value(s).split('\n').join(', '))}</span>` };
+  }
+  if (!FOLDED[column.name]) return column;
+  return {
+    name: column.name,
+    html(s) {
+      const text = column.value(s);
+      if (!text) return '';
+      const more = text.length > MAX_CELL ? `<p><a href="/admin/submission/${escapeHtml(s.id)}">Open the entry for the rest</a></p>` : '';
+      return `<details><summary>${FOLDED[column.name](s)}</summary><pre>${escapeHtml(text.slice(0, MAX_CELL))}</pre>${more}</details>`;
+    },
+  };
 }
 
-// "Duplicate" -> 12, most frequent first.
-export function countReasons(reasonLists) {
-  const counts = new Map();
-  for (const reasons of reasonLists) {
-    for (const reason of reasons) counts.set(reason, (counts.get(reason) || 0) + 1);
-  }
-  return [...counts].sort((a, b) => b[1] - a[1]);
+function notFound() {
+  return new Response('Not found', { status: 404 });
 }
 
 export async function submissionPage(env, url, id) {
@@ -62,7 +90,7 @@ export async function submissionPage(env, url, id) {
   const photos = files.filter((file) => file.kind === 'photo');
   const list = (text) => escapeHtml(text.split('\n').join(', ')) || '–';
   const yesNo = (value) => (value ? 'Yes' : 'No');
-  const permission = { 1: 'Yes', 0: 'No' }[s.photo_consent] || 'Not asked (no photos)';
+  const permission = { 1: 'Yes', 0: 'No' }[s.photo_consent] || 'Not asked';
   const base = `/admin/submission/${escapeHtml(s.id)}`;
 
   let check;
@@ -75,11 +103,11 @@ export async function submissionPage(env, url, id) {
       ${score.totalValidQsos} valid QSOs. Recorded: ${s.total_score}, with ${s.total_valid_qsos}.</p>
 <form method="post" action="${base}/rescore"><button type="submit">Save the new score</button></form>`;
   }
-  const reasons = score ? countReasons(score.invalidQsos.map((qso) => qso.errors)) : [];
+  const reasons = countReasons(score ? score.invalidQsos.map((qso) => qso.errors) : storedReasons(s.invalid_qsos));
 
   return page(`${s.callsign}: ${s.total_score} points`, 'entries', url, `
-<p><a href="/admin?year=${s.contest_year}">← All entries</a> · <a href="${base}/qsos">Every QSO, with why it did or did not count</a>
-  · <a href="/admin/activity?callsign=${encodeURIComponent(s.callsign)}">Activity from this station</a></p>
+<p><a href="/admin?year=${s.contest_year}">← All entries</a> · ${s.imported ? '' : `<a href="${base}/qsos">Every QSO, with why it did or did not count</a> · `}
+  <a href="/admin/activity?callsign=${encodeURIComponent(s.callsign)}">Activity from this station</a></p>
 <h2>Score check</h2>
 ${check}
 ${reasons.length > 0 ? `<h2>Why QSOs were rejected</h2>
@@ -90,8 +118,8 @@ ${table([{ name: 'Reason', value: (r) => r[0] }, { name: 'QSOs', number: true, v
   <tr><th>Submitted</th><td>${escapeHtml(utc(s.submitted_at))}</td></tr>
   <tr><th>Email</th><td>${escapeHtml(s.email)}</td></tr>
   <tr><th>Club callsign</th><td>${escapeHtml(s.club_callsign) || '–'}</td></tr>
-  <tr><th>Operator class</th><td>${escapeHtml(s.operator_class)}</td></tr>
-  <tr><th>Power class</th><td>${escapeHtml(s.power_class)} (×${s.power_multiplier})</td></tr>
+  <tr><th>Operator class</th><td>${escapeHtml(s.operator_class) || '–'}</td></tr>
+  <tr><th>Power class</th><td>${s.power_class ? `${escapeHtml(s.power_class)} (×${s.power_multiplier})` : '–'}</td></tr>
   <tr><th>Valid QSOs</th><td>${s.total_valid_qsos} (CW ${s.cw_qsos}, phone ${s.phone_qsos}, digital ${s.digital_qsos})</td></tr>
   <tr><th>QSO points</th><td>${s.qso_points}</td></tr>
   <tr><th>Parks worked (${s.parks_worked_multiplier})</th><td>${list(s.parks_worked)}</td></tr>
@@ -103,7 +131,8 @@ ${table([{ name: 'Reason', value: (r) => r[0] }, { name: 'QSOs', number: true, v
   <tr><th>May we use the photos?</th><td>${permission}</td></tr>
 </table></div>
 
-<h2>Log files</h2>
+<h2 id="files">Log files</h2>
+${s.drive_files ? `<p class="note">In the Google Drive folder the old script used.</p><ul>${s.drive_files.split('\n').map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>` : ''}
 <ul>
 ${logs.map((file) => `<li><a href="/admin/file/${escapeHtml(file.id)}">${escapeHtml(file.name)}</a> (${Math.ceil(file.size / 1024)} KB)</li>`).join('\n')}
 </ul>
@@ -242,6 +271,6 @@ export async function exportCsv(env, url) {
     if (!urls.has(file.submission_id)) urls.set(file.submission_id, []);
     urls.get(file.submission_id).push(`${url.origin}/admin/file/${file.id}`);
   }
-  const rows = submissions.results.map((s) => ({ ...s, file_urls: (urls.get(s.id) || []).join('\n') }));
+  const rows = submissions.results.map((s) => ({ ...s, file_urls: s.drive_files || (urls.get(s.id) || []).join('\n') }));
   return csv(`tspota-${year}-submissions.csv`, CSV_COLUMNS, rows);
 }

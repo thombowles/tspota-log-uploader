@@ -29,3 +29,6 @@ img.photo { max-width: 320px; max-height: 320px; margin: 0 8px 8px 0; }
 .card input[type=text] { width: 100%; box-sizing: border-box; }
 .card button { margin-right: 8px; }
 .card details p { white-space: pre-wrap; font-size: 0.9rem; }
+td details pre { min-width: 24rem; max-height: 20rem; overflow: auto; }
+summary { cursor: pointer; }
+.parks { display: block; min-width: 11rem; }
