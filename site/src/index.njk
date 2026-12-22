@@ -3,48 +3,85 @@ layout: layout.njk
 plain: true
 ---
 {% set dates = contest | contestDates %}
-<div class="page-title home">
-  <img src="/assets/img/logo-small.png" alt="Texas State Parks on the Air logo" width="132" height="147">
-  <h1>{{ site.title }}</h1>
-  <p>Amateur Radio Meets Texas Wild</p>
-</div>
-
-<section class="band">
-  <div class="wrap split">
+{# What to do next depends on the date. assets/site.js shows the right one; without it, "before" stays. #}
+<section class="hero" data-phases data-start="{{ contest.startUtc }}" data-end="{{ contest.endUtc }}" data-deadline="{{ contest | logDeadlineUtc }}">
+  {%- set photo = { file: "07.jpg", width: 1600 } %}
+  <img class="hero-photo" srcset="{{ photo | srcset }}" sizes="max(100vw, 45rem)" src="/assets/img/carousel/{{ photo.file }}" alt="" width="1600" height="1200" fetchpriority="high">
+  <div class="wrap">
+    <img class="logo" src="/assets/img/logo-small.png" alt="TSPOTA logo" width="395" height="442">
     <div>
-      <h2>{{ contest.year }} Contest Period</h2>
-      <p><strong>Start</strong>: {{ dates.start.date }} @ {{ dates.start.time }} ({{ dates.start.utc }})</p>
-      <p><strong>End</strong>: {{ dates.end.date }} @ {{ dates.end.time }} ({{ dates.end.utc }})</p>
-    </div>
-    <div class="buttons">
-      <a class="button" href="/register/">Register for {{ contest.year }}</a>
-      <a class="button" href="/about/">Learn More</a>
+      <p class="when">{{ dates.range }}<span data-countdown></span></p>
+      <h1>{{ site.title }}</h1>
+      <p>Amateur Radio Meets Texas Wild. Set up in a park, or work the parks from home.</p>
+      <div class="buttons" data-phase="before">
+        <a class="button" href="/register/">Register for {{ contest.year }}</a>
+        <a class="button secondary" href="/scheduled-activations/">See who's activating</a>
+      </div>
+      <div class="buttons" data-phase="during" hidden>
+        <a class="button" href="/scheduled-activations/">See who's activating</a>
+        <a class="button secondary" href="/rules/#modes-bands-and-exchange">Bands and exchange</a>
+      </div>
+      <div class="buttons" data-phase="logs" hidden>
+        <a class="button" href="/log-upload/">Upload your log</a>
+        <a class="button secondary" href="/faq/">Log help</a>
+      </div>
+      <div class="buttons" data-phase="after" hidden>
+        <a class="button" href="/scores/">See the scores</a>
+        <a class="button secondary" href="/scores/certificate-download/">Get your certificate</a>
+      </div>
     </div>
   </div>
 </section>
 
+<dl class="facts">
+  <div><dt>Starts</dt><dd>{{ dates.start.date }}, {{ dates.start.time }}</dd><dd>{{ dates.start.utc }}</dd></div>
+  <div><dt>Ends</dt><dd>{{ dates.end.date }}, {{ dates.end.time }}</dd><dd>{{ dates.end.utc }}</dd></div>
+  <div><dt>Logs due</dt><dd>{{ contest.logDeadline }}</dd></div>
+</dl>
+
 <section class="wrap centered">
   <h2>What is TSPOTA?</h2>
   <p>Texas State Parks On The Air merges POTA-style park activations with Field Day operations. Every April, operators set up in state parks across Texas to practice field skills and make contacts. Join us for this exciting event that celebrates amateur radio in the great Texas outdoors!</p>
+  <p>The goal of this event is to get amateur radio operators using field day equipment and practicing operating techniques while enjoying the Texas outdoors!</p>
+</section>
+
+<section class="wrap">
+  <h2 class="centered">Two ways to take part</h2>
+  <div class="ways">
+    <div>
+      <h3>Activate a park</h3>
+      <p>Set up your station in a Texas state park and call CQ.</p>
+      <ol>
+        <li>Pick a park from the <a href="/park-directory/">park directory</a>.</li>
+        <li><a href="/register/">Register</a>, so hunters know where to find you.</li>
+        <li>Operate, then <a href="/log-upload/">upload your log</a>.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Hunt from anywhere</h3>
+      <p>Work the parks from home, or wherever you are. No registration needed.</p>
+      <ol>
+        <li>See <a href="/scheduled-activations/">who will be on the air</a>.</li>
+        <li>Work as many parks as you can, and log each park number.</li>
+        <li><a href="/log-upload/">Upload your log</a>.</li>
+      </ol>
+    </div>
+  </div>
 </section>
 
 {% if carousel.length %}
-<section class="wrap carousel" aria-label="Photos from past events">
+<section class="wrap carousel" aria-labelledby="past-events">
+  <h2 class="centered" id="past-events">From past events</h2>
   <ul tabindex="0">
     {%- for photo in carousel %}
-    <li><img srcset="{{ photo | srcset }}" sizes="(min-width: 57rem) 853px, 94vw" src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}"{% if not loop.first %} loading="lazy"{% endif %}></li>
+    <li><img srcset="{{ photo | srcset }}" sizes="23rem" src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy"></li>
     {%- endfor %}
   </ul>
   <div class="carousel-controls" hidden>
     <button type="button" data-step="-1">Previous</button>
-    <span aria-live="polite"></span>
     <button type="button" data-step="1">Next</button>
   </div>
 </section>
 {% endif %}
 
-<section class="wrap centered">
-  <h2>The goal of this event is to get amateur radio operators using field day equipment and practicing operating techniques while enjoying the Texas outdoors!</h2>
-</section>
-
-<section class="band dark centered"><h2>We look forward to hearing you on the air!</h2></section>
+<section class="band centered"><h2>We look forward to hearing you on the air!</h2></section>

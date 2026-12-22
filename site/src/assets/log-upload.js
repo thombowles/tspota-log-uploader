@@ -2,6 +2,8 @@
 // request, then the form fields are sent with the ids of those uploads and the
 // score comes back. All reading of logs and scoring happens in the Worker.
 
+import { clearFieldError, fieldError } from './form-errors.js';
+
 const MAX_LOG_BYTES = 1_500_000;
 const MAX_LOGS = 25;
 const MAX_PHOTOS = 12;
@@ -32,14 +34,12 @@ $('operatorClass').addEventListener('change', showActivatorFields);
 function clearMessages() {
   $('message').hidden = true;
   $('progress').textContent = '';
-  for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+  clearFieldError(form);
 }
 
-function showError(text, field) {
+function showError(text) {
   $('message').textContent = text;
   $('message').hidden = false;
-  if (field?.matches('input, select, textarea')) field.setAttribute('aria-invalid', 'true');
-  field?.focus();
 }
 
 // ---- Choosing files -------------------------------------------------------
@@ -51,7 +51,7 @@ function setUpPicker(zone, input, button, add) {
   const take = (files) => {
     clearMessages();
     const problems = add([...files]);
-    if (problems.length > 0) showError(problems.join('\n'));
+    if (problems.length > 0) fieldError(button, problems.join('\n'));
   };
   for (const type of ['dragenter', 'dragover']) zone.addEventListener(type, () => zone.classList.add('over'));
   for (const type of ['dragleave', 'drop']) zone.addEventListener(type, () => zone.classList.remove('over'));
@@ -213,7 +213,7 @@ form.addEventListener('submit', async (event) => {
   clearMessages();
   const problem = findProblem();
   if (problem) {
-    showError(...problem);
+    fieldError(problem[1], problem[0]);
     return;
   }
 
@@ -256,6 +256,7 @@ form.addEventListener('submit', async (event) => {
   } finally {
     form.inert = false;
     $('submit').disabled = false;
+    if (!$('message').hidden) $('message').focus();
   }
 });
 
@@ -332,8 +333,79 @@ function summaryText(score) {
   return lines.join('\n');
 }
 
+// What to do about a rejected QSO, by how the Worker's reason starts.
+const FIXES = [
+  ['QSO outside contest period', 'Check the date and time in your log. Both must be in UTC.'],
+  ['Missing park info', 'Add the park you worked, for example US-3051, to the sig_info or comment field.'],
+  ['Missing my_sig_info', 'Add your own park to my_sig_info, or name the file like W5ABC@US-3051.adi.'],
+  ['Park not in valid parks list', 'Check the number in the park directory. Only Texas state parks count.'],
+  ['Activated park not valid', 'Check the number in the park directory. Only Texas state parks count.'],
+  ['Callsign mismatch', 'Enter the station callsign that is in your log.'],
+  ['Duplicate', 'Nothing to fix. A station counts once per band, mode and park.'],
+];
+
+function make(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+const number = (n) => n.toLocaleString('en-US');
+const count = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
+
+// The score as a person would explain it. The total always comes from the Worker.
+function scoreDetails(score) {
+  const isHunter = score.operatorClass === 'SO';
+  const list = make('dl', undefined, 'score');
+  const row = (label, value, note) => {
+    const dd = make('dd', value);
+    if (note) dd.append(make('span', note, 'help'));
+    list.append(make('dt', label), dd);
+  };
+  row('QSOs counted', number(score.totalValidQsos), `CW ${score.cwQsos}, phone ${score.phoneQsos}, digital ${score.digitalQsos}`);
+  row('QSO points', number(score.qsoPoints), 'CW counts 2, everything else 1');
+  const parts = [`power ${score.powerMultiplier}`, `parks worked ${score.parksWorkedMultiplier}`];
+  if (!isHunter) parts.push(`parks activated ${score.parksActivatedMultiplier}`);
+  row('Multiplier', `× ${number(score.powerMultiplier + score.parksWorkedMultiplier + score.parksActivatedMultiplier)}`, parts.join(' + '));
+  const bonuses = [
+    [score.k5lrkBonus, 'worked K5LRK'],
+    [score.activatorMultiParkBonus, 'several parks activated'],
+    [score.hunterMultiParkBonus, `worked ${score.hunterBonusActivator?.call} in 3 parks`],
+    [score.photoReportBonus, 'photo and report'],
+  ].filter(([earned]) => earned).map(([, name]) => name);
+  row('Bonus', `+ ${number(score.totalBonusPoints)}`, bonuses.join(', '));
+  row('Total', number(score.totalScore));
+  return list;
+}
+
+// Files that could not be read, then rejected QSOs grouped by reason.
+function problemDetails(score) {
+  const box = make('div');
+  for (const { fileName, errors } of score.fileErrors) {
+    box.append(make('p', `${fileName}: ${errors.join(' ')}`, 'form-error'));
+  }
+  if (score.invalidQsos.length === 0) return box;
+  const reasons = new Map();
+  for (const qso of score.invalidQsos) {
+    for (const reason of qso.errors) reasons.set(reason, (reasons.get(reason) || 0) + 1);
+  }
+  box.append(make('h3', `${count(score.invalidQsos.length, 'QSO')} did not count`));
+  const list = make('ul', undefined, 'reasons');
+  for (const [reason, n] of [...reasons].sort((a, b) => b[1] - a[1])) {
+    const item = make('li');
+    item.append(make('strong', `${reason} (${number(n)})`));
+    const fix = FIXES.find(([start]) => reason.startsWith(start));
+    if (fix) item.append(make('span', fix[1], 'help'));
+    list.append(item);
+  }
+  box.append(list, make('p', 'After fixing your log, submit it again. Your new entry replaces this one. Each QSO is listed in the full results below.'));
+  return box;
+}
+
 function showResults(station, score) {
-  $('done-text').textContent = `Log submission successful! ${station} scored ${score.totalScore.toLocaleString('en-US')} points.`;
+  $('done-text').textContent = `${station} scored ${count(score.totalScore, 'point')}`;
+  $('score').replaceChildren(make('p', 'Your log was received.'), scoreDetails(score), problemDetails(score));
   $('results').textContent = summaryText(score);
   clearMessages();
   form.hidden = true;
