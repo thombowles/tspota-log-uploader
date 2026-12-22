@@ -177,7 +177,8 @@ Then, in a browser:
    `npm run dev`, then submit a log at <http://localhost:8080/log-upload/>.
 3. Go back to `/admin` to see the entry, its stored files, and the CSV export.
 
-Local data lives in `uploader/.wrangler/`; delete that folder to start again.
+Local data, shared by the three Workers, lives in `.wrangler-local/` at the top of
+the repository; delete that folder to start again.
 
 `npm test` runs the automated tests.
 

@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --persist-to ../.wrangler-local",
     "deploy": "wrangler deploy",
     "test": "node --test",
     "golden": "node tools/make-golden.mjs",
-    "db:local": "wrangler d1 migrations apply tspota-logs --local",
+    "db:local": "wrangler d1 migrations apply tspota-logs --local --persist-to ../.wrangler-local",
     "db:remote": "wrangler d1 migrations apply tspota-logs --remote"
   },
   "devDependencies": {

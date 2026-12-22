@@ -1,9 +1,9 @@
-import { IdAttributePlugin } from "@11ty/eleventy";
-import { central, contestDates } from "./lib/dates.js";
 import { fingerprint, isFingerprinted } from "./lib/fingerprint.js";
 import { makePhotos, srcset } from "./lib/photos.js";
 import { headers } from "./lib/headers.js";
 import site from "./src/_data/site.json" with { type: "json" };
+import { IdAttributePlugin } from "@11ty/eleventy";
+import { central, contestDates } from "./lib/dates.js";
 
 export default function (config) {
   config.addPlugin(IdAttributePlugin);
@@ -40,10 +40,10 @@ export default function (config) {
     config.addPassthroughCopy({ [`node_modules/${source}`]: `assets/pdf/${name}` });
   }
 
-  config.addFilter("srcset", (photo) => srcset(photo, "/assets/img/carousel"));
   config.addFilter("contestDates", contestDates);
   config.addFilter("centralDate", central);
   config.addFilter("number", (n) => n.toLocaleString("en-US"));
+  config.addFilter("srcset", (photo) => srcset(photo, "/assets/img/carousel"));
 
   return {
     dir: { input: "src", output: "_site" },
