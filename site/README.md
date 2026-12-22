@@ -1,8 +1,8 @@
 # tspota.org website
 
 The Texas State Parks On The Air website: plain pages built with
-[Eleventy](https://www.11ty.dev/) and served by Cloudflare. Once it is connected
-(below), every change merged to `main` goes live by itself.
+[Eleventy](https://www.11ty.dev/) and served by Cloudflare. Every
+change merged to `main` goes live by itself.
 
 ## Each year
 
@@ -59,6 +59,9 @@ npm run dev
 `npm test` builds the site and checks the dates, park list and internal links.
 
 ## Connecting Cloudflare to GitHub (once)
+
+Done for Tom's account: every change under `site/` merged to `main` goes to
+<https://tspota-site.bowles-thomas.workers.dev>. To set it up on another account:
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create),
    create a Worker by importing this repository from GitHub.

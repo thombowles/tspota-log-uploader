@@ -19,6 +19,12 @@ their score back; the organisers get one row per station.
 
 ## Deploying
 
+**Already set up on Tom's Cloudflare account.** Every change under `uploader/`
+merged to `main` is deployed by Cloudflare (Worker `tspota-log-uploader`,
+database `tspota-logs`). A change that adds a file to `migrations/` still needs
+`npm run db:remote` run first. The steps below are for setting it up on another
+account.
+
 You need a free Cloudflare account and Node.js 20 or newer.
 
 ```bash
@@ -34,7 +40,7 @@ npx wrangler login
 ```
 
 Create the database. The command prints a `database_id`; paste it into
-`wrangler.jsonc` in place of the row of zeros.
+`wrangler.jsonc` in place of the id there.
 
 ```bash
 npx wrangler d1 create tspota-logs
