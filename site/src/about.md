@@ -4,8 +4,11 @@ title: About
 ---
 ## TSPOTA Contest Dates
 
-Third weekend of April\
-(Second weekend when Easter falls on the third weekend)
+{% set dates = contest | contestDates -%}
+**{{ dates.range }}**\
+{{ dates.start.date }} at {{ dates.start.time }} to {{ dates.end.date }} at {{ dates.end.time }}
+
+The contest is on the third weekend of April, or the second when Easter falls on the third.
 
 ## The TSPOTA Story
 
@@ -17,7 +20,7 @@ When Tom became a silent key in 2015, K5LRK stepped forward to ensure his vision
 
 Experience the thrill of amateur radio operation while exploring Texas's magnificent state parks. Whether you're a seasoned operator or new to the hobby, there's a place for you in this exciting event.
 
-<p><a class="button" href="/register/">Register for Next Event</a></p>
+<p><a class="button" href="/register/">Register for {{ contest.year }}</a></p>
 
 ## About Lake Area Amateur Radio Klub
 

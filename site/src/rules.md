@@ -2,10 +2,11 @@
 layout: text.njk
 title: Rules
 pageClass: rules
-description: Official contest rules for Texas State Parks On The Air (TSPOTA).
+eleventyComputed:
+  description: "Official {{ contest.year }} contest rules for Texas State Parks On The Air (TSPOTA)."
 ---
 {% set dates = contest | contestDates -%}
-<p class="rules-meta">Rules last modified: {{ contest.rulesLastModified }}. Contest dates are for {{ contest.year }}. <button type="button" class="link" data-print>Print or save as PDF</button></p>
+<p class="rules-meta">Rules last modified: {{ dates.rulesLastModified }}. These rules are for the {{ contest.year }} contest, {{ dates.range }}. <button type="button" class="link" data-print>Print or save as PDF</button></p>
 
 <nav class="contents" aria-label="On this page">
 
@@ -27,7 +28,10 @@ To encourage ham radio operators to visit Texas State Parks and experience the f
 
 ## Contest Period
 
-Operating times are from {{ dates.start.date }} @ {{ dates.start.time }} ({{ dates.start.utc }}) through {{ dates.end.date }} @ {{ dates.end.time }} ({{ dates.end.utc }}). Stations may work the entire contest period. Note – unless activating from a campground, operating hours are subject to park rules (e.g., many parks close to non-campers at 10:00 pm). Obey all such rules.
+1. **The contest starts** {{ dates.start.full }}.
+1. **The contest ends** {{ dates.end.full }}.
+1. **Logs are due** by {{ dates.deadline }}.
+1. Stations may work the entire contest period. Note – unless activating from a campground, operating hours are subject to park rules (e.g., many parks close to non-campers at 10:00 pm). Obey all such rules.
 
 ## Locations
 
@@ -96,7 +100,7 @@ Operating times are from {{ dates.start.date }} @ {{ dates.start.time }} ({{ dat
 
 ## Log Submission
 
-1. All logs must be submitted by {{ contest.logDeadline }} immediately following the event.
+1. All logs must be submitted by {{ dates.deadline }}, immediately following the event.
 1. Your log must be uploaded in ADIF format to the TSPOTA website. Check the [FAQ](/faq/) for help preparing your log for upload and for additional help with logging software.
 1. Step 1: Prepare your log(s) for submission.
     1. For Activators:

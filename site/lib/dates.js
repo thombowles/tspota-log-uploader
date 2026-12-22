@@ -16,6 +16,8 @@ const centralTime = (iso) =>
 // "00:00"
 const utcTime = (iso) => format(iso, "UTC", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
+const longDate = (iso, timeZone) => format(iso, timeZone, { dateStyle: "full" });
+
 function moment(iso) {
   const weekday = format(iso, "UTC", { weekday: "long" });
   const monthDay = format(iso, "UTC", { month: "numeric", day: "numeric" });
@@ -23,12 +25,18 @@ function moment(iso) {
     date: central(iso),
     time: centralTime(iso),
     utc: `${weekday} ${monthDay} ${utcTime(iso)} UTC`,
+    // "Friday, April 16, 2027 at 7:00 PM CDT (Saturday, April 17, 2027 at 00:00 UTC)"
+    full: `${longDate(iso, TEXAS)} at ${centralTime(iso)} (${longDate(iso, "UTC")} at ${utcTime(iso)} UTC)`,
   };
 }
 
 export const contestDates = (contest) => ({
   start: moment(contest.startUtc),
   end: moment(contest.endUtc),
+  // "April 30, 2027"
+  deadline: `${contest.logDeadline}, ${contest.year}`,
+  // "December 22, 2026"
+  rulesLastModified: format(contest.rulesLastModified, "UTC", { dateStyle: "long" }),
   // "April 16–18, 2027"
   range: new Intl.DateTimeFormat("en-US", { timeZone: TEXAS, dateStyle: "long" })
     .formatRange(new Date(contest.startUtc), new Date(contest.endUtc)).replace(/\s–\s/, "–"),
