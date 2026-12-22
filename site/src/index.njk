@@ -5,26 +5,30 @@ plain: true
 {% set dates = contest | contestDates %}
 {# What to do next depends on the date. assets/site.js shows the right one; without it, "before" stays. #}
 <section class="hero" data-phases data-start="{{ contest.startUtc }}" data-end="{{ contest.endUtc }}" data-deadline="{{ contest | logDeadlineUtc }}">
-  <img class="hero-photo" src="/assets/img/carousel/07.jpg" alt="" width="1600" height="1200" fetchpriority="high">
+  {%- set photo = { file: "07.jpg", width: 1600 } %}
+  <img class="hero-photo" srcset="{{ photo | srcset }}" sizes="max(100vw, 45rem)" src="/assets/img/carousel/{{ photo.file }}" alt="" width="1600" height="1200" fetchpriority="high">
   <div class="wrap">
-    <p class="when">{{ dates.range }}<span data-countdown></span></p>
-    <h1>{{ site.title }}</h1>
-    <p>Amateur Radio Meets Texas Wild. Set up in a park, or work the parks from home.</p>
-    <div class="buttons" data-phase="before">
-      <a class="button" href="/register/">Register for {{ contest.year }}</a>
-      <a class="button secondary" href="/scheduled-activations/">See who's activating</a>
-    </div>
-    <div class="buttons" data-phase="during" hidden>
-      <a class="button" href="/scheduled-activations/">See who's activating</a>
-      <a class="button secondary" href="/rules/#modes-bands-and-exchange">Bands and exchange</a>
-    </div>
-    <div class="buttons" data-phase="logs" hidden>
-      <a class="button" href="/log-upload/">Upload your log</a>
-      <a class="button secondary" href="/faq/">Log help</a>
-    </div>
-    <div class="buttons" data-phase="after" hidden>
-      <a class="button" href="/scores/">See the scores</a>
-      <a class="button secondary" href="/scores/certificate-download/">Get your certificate</a>
+    <img class="logo" src="/assets/img/logo-small.png" alt="TSPOTA logo" width="395" height="442">
+    <div>
+      <p class="when">{{ dates.range }}<span data-countdown></span></p>
+      <h1>{{ site.title }}</h1>
+      <p>Amateur Radio Meets Texas Wild. Set up in a park, or work the parks from home.</p>
+      <div class="buttons" data-phase="before">
+        <a class="button" href="/register/">Register for {{ contest.year }}</a>
+        <a class="button secondary" href="/scheduled-activations/">See who's activating</a>
+      </div>
+      <div class="buttons" data-phase="during" hidden>
+        <a class="button" href="/scheduled-activations/">See who's activating</a>
+        <a class="button secondary" href="/rules/#modes-bands-and-exchange">Bands and exchange</a>
+      </div>
+      <div class="buttons" data-phase="logs" hidden>
+        <a class="button" href="/log-upload/">Upload your log</a>
+        <a class="button secondary" href="/faq/">Log help</a>
+      </div>
+      <div class="buttons" data-phase="after" hidden>
+        <a class="button" href="/scores/">See the scores</a>
+        <a class="button secondary" href="/scores/certificate-download/">Get your certificate</a>
+      </div>
     </div>
   </div>
 </section>
@@ -70,7 +74,7 @@ plain: true
   <h2 class="centered" id="past-events">From past events</h2>
   <ul tabindex="0">
     {%- for photo in carousel %}
-    <li><img srcset="{{ photo | srcset }}" sizes="(min-width: 57rem) 853px, 94vw" src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}"{% if not loop.first %} loading="lazy"{% endif %}></li>
+    <li><img srcset="{{ photo | srcset }}" sizes="23rem" src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy"></li>
     {%- endfor %}
   </ul>
   <div class="carousel-controls" hidden>

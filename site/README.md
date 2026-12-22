@@ -39,6 +39,8 @@ These live outside this site and need their own yearly update:
 | Menu | `src/_data/nav.json` |
 | This site's own address, for link previews on Facebook and elsewhere. Change it when the domain moves | `url` in `src/_data/site.json` |
 | Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
+| Large photo at the top of the home page | the `photo` line in `src/index.njk` |
+| Logo | `src/assets/img/logo-small.png`, the one from tspota.org |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
 | Redirects from old addresses | `src/_redirects` |
 | Caching, and what pages may load from other addresses | `lib/headers.js` |

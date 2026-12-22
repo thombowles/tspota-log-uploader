@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-top: 5rem; }
+html { scroll-padding-top: 5.75rem; }
 body { margin: 0; color: var(--text); background: #fff; font: 16px/1.65 "Open Sans", system-ui, sans-serif; }
 h1, h2, h3 { font-family: Roboto, system-ui, sans-serif; line-height: 1.25; color: var(--green); text-wrap: balance; }
 h2 { font-size: 1.5rem; margin: 2.5rem 0 .75rem; }
@@ -31,7 +31,7 @@ code, .prose a { overflow-wrap: anywhere; }
 
 .site-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 1.5rem; background: var(--green); color: #fff; }
 .brand { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem Roboto, system-ui, sans-serif; color: #fff; text-decoration: none; }
-.brand img { flex: none; padding: 2px; border-radius: 5px; background: #fff; }
+.brand img { flex: none; width: 3.25rem; height: auto; padding: 2px; border-radius: 5px; background: #fff; }
 .site-header ul { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; list-style: none; margin: 0; padding: 0; font-size: .9rem; }
 .site-header nav a { display: block; padding: .35rem 0; color: #e4ece8; text-decoration: none; }
 .site-header nav a:hover { text-decoration: underline; }
@@ -55,11 +55,14 @@ code, .prose a { overflow-wrap: anywhere; }
 .hero { position: relative; isolation: isolate; color: #fff; background: var(--green); overflow: hidden; }
 .hero-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
 .hero::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(10 38 32 / .92), rgb(10 38 32 / .6) 55%, rgb(10 38 32 / .1)); }
-.hero .wrap { padding-block: clamp(2.5rem, 7vw, 6rem); }
+.hero .wrap { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 2rem; padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+/* The logo's own background is white, so it sits on a white card. */
+.logo { flex: none; box-sizing: border-box; height: auto; padding: .6rem; border-radius: 10px; background: #fff; }
+.hero .logo { width: 19rem; box-shadow: 0 6px 24px rgb(0 0 0 / .35); }
 .hero h1 { max-width: 14ch; margin: 0; color: #fff; font-size: clamp(2.2rem, 6vw, 3.8rem); line-height: 1.12; }
 .hero p { max-width: 34rem; margin: .75rem 0 0; font-size: 1.15rem; }
 .hero .when { display: inline-block; margin: 0 0 1rem; padding: .25rem .9rem; border-radius: 2rem; background: var(--star); color: var(--green); font-weight: 700; font-size: .95rem; }
-.hero .buttons { display: flex; flex-wrap: wrap; margin-top: 1.75rem; }
+.hero .buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
 .hero .button { padding: .75rem 1.6rem; background: var(--star); border-color: var(--star); color: var(--green); }
 .hero .button:hover { background: #fff; border-color: #fff; }
 .hero .button.secondary { background: rgb(10 38 32 / .45); border-color: #fff; color: #fff; }
@@ -73,23 +76,6 @@ code, .prose a { overflow-wrap: anywhere; }
 
 .band { padding: 2rem 1.5rem; background: var(--green-mid); }
 .band h2 { margin: 0; color: #fff; }
-.buttons { display: flex; flex-wrap: wrap; margin-top: 1.75rem; }
-.hero .button { padding: .75rem 1.6rem; background: var(--star); border-color: var(--star); color: var(--green); }
-.hero .button:hover { background: #fff; border-color: #fff; }
-.hero .button.secondary { background: rgb(10 38 32 / .45); border-color: #fff; color: #fff; }
-.hero .button.secondary:hover { background: #fff; color: var(--green); }
-
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border-bottom: 1px solid var(--line); text-align: center; }
-.facts div { padding: 1.1rem 1rem; }
-.facts div + div { border-left: 1px solid var(--line); }
-.facts :is(dt, dd) { margin: 0; color: #595959; font-size: .9rem; }
-.facts dt + dd { color: var(--green); font: 700 1.2rem/1.4 Roboto, system-ui, sans-serif; }
-
-.band { padding: 2rem 1.5rem; background: var(--green-mid); }
-.band h2 { margin: 0; color: #fff; }
-.split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; }
-.split p { margin: .35rem 0; }
-.buttons { display: grid; gap: .75rem; min-width: 14rem; }
 .buttons[hidden] { display: none; }
 .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1.25rem; }
 .ways > div { padding: 1.25rem 1.5rem; border-top: 4px solid var(--green); border-radius: 6px; background: var(--sand); }
@@ -216,8 +202,9 @@ button.button:disabled { opacity: .6; cursor: default; }
 .rules li::before { content: counter(section) "." counters(item, ".") "\2002"; font-weight: 600; color: var(--green); }
 button.link { font: inherit; border: 0; padding: 0; background: none; color: var(--green-mid); text-decoration: underline; cursor: pointer; }
 
-.site-footer { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem 2rem; padding: 1.5rem max(1.5rem, calc(50vw - 32.5rem)) 2.5rem; background: var(--green); color: #dfe9e5; font-size: .9rem; }
+.site-footer { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem 2rem; padding: 1.5rem max(1.5rem, calc(50vw - 32.5rem)) 2.5rem; background: var(--green); color: #dfe9e5; font-size: .9rem; }
 .site-footer a { color: inherit; }
+.site-footer .logo { width: 8.5rem; margin-top: 1rem; }
 .site-footer h2 { color: #fff; font-size: 1.05rem; margin: 1rem 0 .5rem; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; }
 .site-footer li { padding: .2rem 0; }
@@ -226,6 +213,7 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
 @media (max-width: 60rem) {
   .site-header { flex-wrap: wrap; }
   .brand { flex: 1 1 0; }
+  .brand img { width: 2.5rem; }
   .menu-button { display: block; }
   .site-header nav { display: none; width: 100%; max-height: calc(100dvh - 4.5rem); overflow-y: auto; }
   .menu-button[aria-expanded="true"] + nav { display: block; }
@@ -238,11 +226,11 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
   .page-title { padding-top: 1.25rem; }
   .hero::before { background: linear-gradient(0deg, rgb(10 38 32 / .95) 45%, rgb(10 38 32 / .3)); }
   .hero-photo { height: 65%; object-position: 70% bottom; }
-  .hero .wrap { padding-top: 11rem; }
+  .hero .wrap { flex-direction: column; align-items: flex-start; gap: 1.25rem; padding-block: 1.5rem 2.25rem; }
+  .hero .logo { width: 10.5rem; padding: .4rem; }
   .facts { grid-template-columns: 1fr; }
   .facts div { padding: .7rem 1rem; }
   .facts div + div { border-top: 1px solid var(--line); border-left: 0; }
-  .buttons { width: 100%; }
   .score-grid h3 { min-height: 0; }
   /* Each activation becomes a card. */
   .sortable { min-width: 0; font-size: .95rem; }
