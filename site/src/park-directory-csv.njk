@@ -1,0 +1,8 @@
+---
+permalink: /park-directory.csv
+eleventyExcludeFromCollections: true
+---
+Park Reference,Park Name
+{% for park in parks -%}
+{{ park.ref }},"{{ park.name | safe }}"
+{% endfor -%}

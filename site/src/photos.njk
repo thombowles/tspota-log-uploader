@@ -1,0 +1,11 @@
+---
+layout: text.njk
+title: Photos
+pageClass: wide
+description: Photos from Texas State Parks On The Air activations.
+---
+<div id="gallery" data-feed="{% if site.uploaderUrl %}{{ site.uploaderUrl }}/photos.json{% endif %}">
+  <p id="gallery-status" role="status">No photos have been published yet.</p>
+  <ul class="gallery"></ul>
+</div>
+<script type="module" src="/assets/gallery.js"></script>

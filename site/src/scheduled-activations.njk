@@ -1,0 +1,9 @@
+---
+layout: text.njk
+pageClass: wide
+eleventyComputed:
+  title: "{{ contest.year }} Scheduled Activations"
+---
+{% from "embed.njk" import embed %}
+<p>Planning to activate a park? <a href="/register/">Register your activation</a>.</p>
+{{ embed(site.embeds.scheduledActivations, "Scheduled activations", 1200) }}

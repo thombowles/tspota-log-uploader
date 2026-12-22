@@ -1,0 +1,78 @@
+# tspota.org website
+
+The Texas State Parks On The Air website: plain pages built with
+[Eleventy](https://www.11ty.dev/) and served by Cloudflare. Once it is connected
+(below), every change merged to `main` goes live by itself.
+
+## Each year
+
+Change these, then run `npm test`. Page wording rarely needs to change.
+
+| What | Where |
+| --- | --- |
+| Contest year, start and end (UTC), log deadline, date the rules last changed | `src/_data/contest.json` |
+| Rules wording | `src/rules.md` |
+| Parks that count | `src/_data/parks.json` |
+| Scores: add the new year at the top of the list | `src/_data/scores.json` |
+
+The home page, rules, register button and scheduled activations heading all take
+the year and dates from `contest.json`. The tests fail if the dates don't match
+the rule on the About page (third weekend of April, or the second when Easter
+falls on the third).
+
+These live outside this site and need their own yearly update:
+
+- The log uploader has its own contest dates and park list.
+- The registration form and scheduled activations list are Google Apps Script
+  pages reading the "TSPOTA Activator Registrations" spreadsheet. Last year's
+  rows have to be moved to its archive tab.
+- The certificate download is a Google Apps Script page.
+
+## Everything else
+
+| What | Where |
+| --- | --- |
+| Contact details, links, addresses of the embedded forms | `src/_data/site.json` |
+| Menu | `src/_data/nav.json` |
+| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
+| Look | `src/assets/style.css`, `src/_includes/layout.njk` |
+| Redirects from old addresses | `src/_redirects` |
+
+### Log uploader and entrants' photos
+
+Set `uploaderUrl` in `src/_data/site.json` to the log uploader Worker's address,
+with no slash at the end. That does three things: the Log Upload page shows the
+new uploader in place of the Apps Script one, Photos appears in the menu, and the
+Photos page shows the pictures approved in the uploader's admin page. The list is
+read each time someone opens the page, so approving a photo needs no change here.
+
+## Working on it
+
+Needs Node.js 20 or newer.
+
+```bash
+cd site
+npm install
+npm run dev
+```
+
+`npm test` builds the site and checks the dates, park list and internal links.
+
+## Connecting Cloudflare to GitHub (once)
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create),
+   create a Worker by importing this repository from GitHub.
+2. Use these settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | Project name | `tspota-site` |
+   | Production branch | `main` |
+   | Root directory | `site` |
+   | Build command | `npm run build` |
+   | Deploy command | `npx wrangler deploy` |
+
+3. Deploy. The site appears at `https://tspota-site.<your-subdomain>.workers.dev`.
+
+To use tspota.org later, add it under the Worker's Settings, Domains & Routes.
+The domain has to be on the same Cloudflare account first.
