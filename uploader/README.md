@@ -94,13 +94,17 @@ When updating a site that is already deployed, run `npm run db:remote` before
 
 ## The admin page
 
-`/admin` manages everything: log entries, registrations and certificates. Entries
-are kept per contest year, taken from the contest dates, and only the latest
+`/admin` manages everything: log entries, registrations and certificates. The box
+at the top finds a station by callsign, name or email address. Entries are kept per contest year, taken from the contest dates, and only the latest
 submission from each station counts.
 
+- **Overview**: where the contest stands, and what is waiting for someone: contest
+  dates still set for last year, photos to review, stations whose upload failed in
+  the last two weeks and who sent nothing since, late backups. The menu shows how
+  many.
 - **Entries**: the standings. "Show every column" and "Download CSV" have the
-  same columns as the "Logs" sheet. Open an entry for its details, log files and
-  photos, and for "Every QSO, with why it did or did not count".
+  same columns as the "Logs" sheet. Open an entry for how its score adds up, the
+  QSOs that did not count and why, its log files and photos, and "See every QSO".
 - **Registrations**: stations registered for a contest, with a CSV, and import
   from the old spreadsheet. "Remove" takes a station off the public list.
 - **Reports**: everything the spreadsheet's other tabs worked out, always up to
@@ -113,15 +117,16 @@ submission from each station counts.
   final, and imports older results.
 - **Activity**: entries, refused files, errors and score changes from the last
   90 days, and logs uploaded but never submitted, searchable by callsign.
-- **Settings**: contest dates, the park list, and its weekly update from POTA.
+- **Dates and parks**: contest dates, the park list, and its weekly update from POTA.
 - **Backups**: the nightly copies, to download.
 
 ### Answering "why is my score wrong?" or "it would not upload"
 
-1. Look up the callsign under Activity. Refused files and errors are listed with
-   the message the entrant saw.
-2. Open the entry. "Why QSOs were rejected" gives the count for each reason.
-3. If a park was missing from the list, add it under Settings, then run
+1. Find the callsign with the box at the top. Under Activity, refused files and
+   errors are listed with the message the entrant saw.
+2. Open the entry. "Copy a reply" copies a text that explains the score, the QSOs
+   that did not count and how to fix them, to paste into an email.
+3. If a park was missing from the list, add it under Dates and parks, then run
    Reports > Score check. It lists the entries that would now score differently;
    open each one to save its new score. Scores never change on their own.
 
@@ -192,7 +197,7 @@ Then, in a browser:
 2. In `../site/`, set `uploaderUrl` in `src/_data/site.json` to
    `http://localhost:8787` (don't commit that), run `npm install` and
    `npm run dev`, then submit a log at <http://localhost:8080/log-upload/>.
-3. Go back to `/admin` to see the entry, its stored files, and the CSV export.
+3. Go to `/admin/entries` to see the entry, its stored files, and the CSV export.
 
 Local data, shared by the three Workers, lives in `.wrangler-local/` at the top of
 the repository; delete that folder to start again.
@@ -201,7 +206,7 @@ the repository; delete that folder to start again.
 
 | Path | What it is |
 | --- | --- |
-| `public/` | The admin pages' style and script, and the redirect to the website's form |
+| `public/` | The admin pages' style, scripts and logo, and the redirect to the website's form |
 | `src/index.js` | Upload and submit endpoints |
 | `src/adif.js` | ADIF reading |
 | `src/scoring.js` | Contest rules: which QSOs count, and the score |

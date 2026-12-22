@@ -1,16 +1,25 @@
 // Shared pieces of the admin pages.
 
 import { contestWindow } from '../settings.js';
+import { getAlerts } from './alerts.js';
 
-const TABS = [
-  ['entries', '/admin', 'Entries'],
-  ['registrations', '/admin/registrations', 'Registrations'],
-  ['reports', '/admin/reports', 'Reports'],
-  ['photos', '/admin/photos', 'Photos'],
-  ['certificates', '/admin/certificates', 'Certificates'],
-  ['activity', '/admin/activity', 'Activity'],
-  ['settings', '/admin/settings', 'Settings'],
-  ['backups', '/admin/backups', 'Backups'],
+// [heading, [id, address, label, keeps the year]]
+const MENU = [
+  ['Contest', [
+    ['overview', '/admin', 'Overview', true],
+    ['entries', '/admin/entries', 'Entries', true],
+    ['registrations', '/admin/registrations', 'Registrations', true],
+    ['photos', '/admin/photos', 'Photos', true],
+  ]],
+  ['Results', [
+    ['reports', '/admin/reports', 'Reports', true],
+    ['certificates', '/admin/certificates', 'Certificates'],
+  ]],
+  ['Support', [['activity', '/admin/activity', 'Activity']]],
+  ['Setup', [
+    ['settings', '/admin/settings', 'Dates and parks'],
+    ['backups', '/admin/backups', 'Backups'],
+  ]],
 ];
 
 export function escapeHtml(value) {
@@ -19,12 +28,36 @@ export function escapeHtml(value) {
 
 export const texasTime = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short' });
 
+// "Today, 4:13 PM" or "Dec 21, 2026, 4:13 PM", in Texas.
+export function when(iso) {
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) return 'Not recorded';
+  const day = (ms) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
+  if (day(time) !== day(Date.now())) return texasTime(iso);
+  return `Today, ${new Date(time).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', timeStyle: 'short' })}`;
+}
+
 export const utc = (iso) => (iso ? `${String(iso).replace('T', ' ').slice(0, 19)}Z` : 'Not recorded');
 
-// `body` is HTML; everything put into it must already be escaped.
-export function page(title, tab, url, body, status = 200) {
+export const number = (n) => Number(n).toLocaleString('en-US');
+
+export const count = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
+
+function menu(tab, url, counts) {
+  const year = Number(url.searchParams.get('year'));
+  const link = ([id, href, label, keepsYear]) => {
+    const address = keepsYear && Number.isInteger(year) && year > 0 ? `${href}?year=${year}` : href;
+    const badge = counts[id] ? ` <span class="badge">${counts[id]}<span class="hidden"> to look at</span></span>` : '';
+    return `<li><a href="${address}"${id === tab ? ' aria-current="page"' : ''}>${label}${badge}</a></li>`;
+  };
+  return MENU.map(([heading, links]) => `<h2>${heading}</h2><ul>${links.map(link).join('')}</ul>`).join('\n');
+}
+
+// `body` is HTML; everything put into it must already be escaped. `tab` is an
+// id from MENU. `alerts` saves asking for them again when the caller has them.
+export async function page(env, title, tab, url, body, { alerts } = {}) {
+  const { counts } = alerts || await getAlerts(env);
   const saved = url.searchParams.get('saved');
-  const tabs = TABS.map(([id, href, label]) => `<a href="${href}"${id === tab ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,11 +65,21 @@ export function page(title, tab, url, body, status = 200) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${escapeHtml(title)} – TSPOTA admin</title>
+<link rel="icon" href="/admin-logo.png">
 <link rel="stylesheet" href="/admin-style.css">
+<script src="/admin.js" defer></script>
 </head>
 <body>
-<nav aria-label="Admin">${tabs}</nav>
-<main>
+<a class="skip" href="#main">Skip to main content</a>
+<header>
+<a class="brand" href="/admin"><img src="/admin-logo.png" alt="" width="395" height="442"> TSPOTA admin</a>
+<form class="find" role="search" action="/admin/find"><input type="search" name="q" placeholder="Find a callsign, name or email" aria-label="Find a callsign, name or email"
+  value="${tab === '' ? escapeHtml(url.searchParams.get('q')) : ''}" required autocapitalize="off" spellcheck="false"><button type="submit">Find</button></form>
+</header>
+<nav id="menu" aria-label="Admin">
+${menu(tab, url, counts)}
+</nav>
+<main id="main">
 <h1>${escapeHtml(title)}</h1>
 ${saved ? `<p class="notice" role="status">${escapeHtml(saved)}</p>` : ''}
 ${body}
@@ -44,7 +87,6 @@ ${body}
 </body>
 </html>`;
   return new Response(html, {
-    status,
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',
@@ -58,10 +100,11 @@ export function redirect(path, message) {
   return new Response(null, { status: 303, headers: { location: `${path}${join}saved=${encodeURIComponent(message)}` } });
 }
 
-// columns: { name, value: (row) => text, number?: boolean, html?: (row) => HTML }
-export function table(columns, rows, empty = 'Nothing here yet.') {
-  const cls = (column) => (column.number ? ' class="number"' : '');
-  return `<div class="scroll" tabindex="0"><table>
+// columns: { name, value: (row) => text, html?: (row) => HTML, cls?: 'number' | 'nowrap' | 'wide' }
+// `label` tells tables on one page apart for a screen reader.
+export function table(columns, rows, empty = 'Nothing here yet.', label = 'Table') {
+  const cls = (column) => (column.cls ? ` class="${column.cls}"` : '');
+  return `<div class="scroll" tabindex="0" role="group" aria-label="${escapeHtml(label)}"><table>
 <thead><tr>${columns.map((c) => `<th${cls(c)}>${escapeHtml(c.name)}</th>`).join('')}</tr></thead>
 <tbody>
 ${rows.map((row) => `<tr>${columns.map((c) => `<td${cls(c)}>${c.html ? c.html(row) : escapeHtml(c.value(row))}</td>`).join('')}</tr>`).join('\n')
@@ -109,12 +152,16 @@ export async function pickYear(env, url) {
   const asked = Number(url.searchParams.get('year'));
   const year = Number.isInteger(asked) && asked > 0 ? asked : current;
 
+  return { year, picker: yearPicker(url, [...years], year) };
+}
+
+export function yearPicker(url, years, year) {
+  if (years.length < 2) return '';
   const links = [...years].sort((a, b) => b - a).map((other) => {
-    if (other === year) return `<strong>${other}</strong>`;
     const params = new URLSearchParams(url.searchParams);
     params.delete('saved');
     params.set('year', other);
-    return `<a href="?${escapeHtml(params)}">${other}</a>`;
+    return `<a href="?${escapeHtml(params)}"${other === year ? ' aria-current="true"' : ''}>${other}</a>`;
   });
-  return { year, picker: links.length > 1 ? `<p class="years">Contest: ${links.join(' ')}</p>` : '' };
+  return `<nav class="years" aria-label="Contest year">${links.join('')}</nav>`;
 }

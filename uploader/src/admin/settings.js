@@ -24,33 +24,34 @@ export async function settingsPage(env, url) {
     problem = '<p class="notice">The contest dates are not set correctly. Logs cannot be scored until they are.</p>';
   }
 
-  return page('Settings', 'settings', url, `
+  return page(env, 'Dates and parks', 'settings', url, `
 ${problem}
 ${parkList.length === 0 ? '<p class="notice">The park list is empty. Logs cannot be scored until it is filled in below.</p>' : ''}
 <p class="note">Changing the dates or parks does not change scores already recorded. Afterwards, run
   <a href="/admin/reports/score-check">Score check</a> to find entries that would now score differently.</p>
 
 <h2>Contest dates</h2>
+${problem ? '' : `<p>${escapeHtml(fullTexasTime(contest.contestStart))} to ${escapeHtml(fullTexasTime(contest.contestEnd))}, Texas time.</p>`}
 <form method="post" action="/admin/settings">
   <p class="note">UTC, as YYYY-MM-DD HH:MM:SS. QSOs outside these times are not counted.</p>
-  <p>
+  <p class="filter">
     <label>Start <input type="text" name="contest_start" value="${escapeHtml(contest.start)}" size="22" required></label>
     <label>End <input type="text" name="contest_end" value="${escapeHtml(contest.end)}" size="22" required></label>
     <button type="submit">Save dates</button>
   </p>
 </form>
 
-<h2>Valid parks (${parkList.length})</h2>
+<h2 id="parks">Valid parks (${parkList.length})</h2>
 <form method="post" action="/admin/parks">
   <p class="note">One reference per line, for example US-3051. Saving replaces the whole list.</p>
   <textarea name="parks" rows="14" spellcheck="false" aria-label="Valid parks">${escapeHtml(parkList.join('\n'))}</textarea>
   <p><button type="submit">Save park list</button></p>
 </form>
 
-<h2>Weekly update from POTA</h2>
+<h2 id="update">Weekly update from POTA</h2>
 <p class="note">Every Sunday morning, parks added or removed at POTA are also added to or removed from the list above.
   Parks added by hand stay.</p>
-<form method="post" action="/admin/parks/update"><p><button type="submit">Update now</button></p></form>
+<form method="post" action="/admin/parks/update"><p><button type="submit" class="secondary">Update now</button></p></form>
 <ul>
 ${updates.results.map((u) => `<li>${escapeHtml(texasTime(u.at))}: ${escapeHtml(u.message)}</li>`).join('\n') || '<li>No updates yet.</li>'}
 </ul>
@@ -59,6 +60,8 @@ ${updates.results.map((u) => `<li>${escapeHtml(texasTime(u.at))}: ${escapeHtml(u
 ${named.map((p) => `<li>${escapeHtml(p.reference)} ${escapeHtml(p.name)}</li>`).join('\n')}
 </ul></details>`);
 }
+
+const fullTexasTime = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'full', timeStyle: 'short' });
 
 export async function updateParksNow(env) {
   return backToSettings((await updateParks(env)).message);

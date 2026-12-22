@@ -17,18 +17,18 @@ export async function certificatesPage(env, url) {
        ORDER BY year DESC`,
     ).all(),
   ]);
-  return page('Certificates', 'certificates', url, `
+  return page(env, 'Certificates', 'certificates', url, `
 <p class="note">Open a year once its scores are final. Places are worked out from the scores at the time of each download,
   so a score changed here also changes certificates downloaded after that.</p>
 ${table([
     { name: 'Year', value: (y) => y.year },
-    { name: 'Stations', number: true, value: (y) => y.stations },
+    { name: 'Stations', cls: 'number', value: (y) => y.stations },
     { name: 'Results from', value: (y) => y.source },
     { name: 'Certificates open', value: (y) => (open.includes(y.year) ? 'Yes' : 'No') },
     {
       name: 'Change',
       html: ({ year }) => `<form method="post" action="/admin/certificates/year"><input type="hidden" name="year" value="${year}">
-<button type="submit" name="open" value="${open.includes(year) ? 0 : 1}">${open.includes(year) ? 'Close' : 'Open'} ${year}</button></form>`,
+<button type="submit" class="secondary" name="open" value="${open.includes(year) ? 0 : 1}">${open.includes(year) ? 'Close' : 'Open'} ${year}</button></form>`,
     },
   ], stored.results, 'No results yet.')}
 <h2>Import past results</h2>
