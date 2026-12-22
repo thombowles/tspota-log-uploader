@@ -18,21 +18,3 @@ export async function withinLimit(limiter, request, what, delta = 1) {
     return true;
   }
 }
-
-// A wrong password uses up as much as this many admin requests, so guessing
-// stops after about ten tries a minute while normal use never gets near it.
-export const WRONG_PASSWORD_COST = 60;
-
-export function tooMany(message = 'Too many requests. Please wait a minute and try again.') {
-  return new Response(message, { status: 429, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
-}
-
-// For every admin answer, pages and downloads alike. The referrer policy must
-// keep the Origin header, which the admin forms are checked by.
-export function secured(response) {
-  const copy = new Response(response.body, response);
-  copy.headers.set('x-content-type-options', 'nosniff');
-  copy.headers.set('referrer-policy', 'same-origin');
-  copy.headers.set('strict-transport-security', 'max-age=31536000');
-  return copy;
-}

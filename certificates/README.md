@@ -20,26 +20,26 @@ setting it up on another account.
 database.
 
 1. Copy the `database_id` from `../uploader/wrangler.jsonc` into `wrangler.jsonc`, in
-   place of the id there.
-2. Install, create this Worker's tables, deploy, and choose an admin password:
+   place of the id there, and set `ADMIN_URL` to the uploader's `/admin` address.
+2. Install, create this Worker's tables and deploy:
 
    ```bash
    cd certificates
    npm install
    npm run db:remote
    npm run deploy
-   npx wrangler secret put ADMIN_PASSWORD
    ```
 
 3. In the "TSPOTA Log Submissions" spreadsheet, open the Archive tab and choose
-   File > Download > Comma Separated Values. Import that file at `/admin` (any
-   user name). This brings in 2025 and 2026, without the email addresses.
+   File > Download > Comma Separated Values. Import that file under
+   Certificates on the [log uploader's admin site](../uploader/README.md#the-admin-page). This brings in 2025 and 2026, without the email addresses.
 4. In `site/src/_data/site.json`, set `certificatesUrl` to this Worker's
    address, with no slash at the end. Until then the site shows the Google version.
 
 ## Each year
 
-When the scores are final, open `/admin` and press **Open** for that year. The
+When the scores are final, open Certificates on the admin site and press **Open**
+for that year. The
 results come straight from the log uploader; nothing has to be copied.
 
 ## Changing the certificate

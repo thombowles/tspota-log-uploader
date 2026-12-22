@@ -2,12 +2,10 @@
 // provided by wrangler. No network and no Cloudflare account needed.
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { getPlatformProxy } from 'wrangler';
 
 import worker from '../src/index.js';
+import { startPlatform } from './helpers/database.js';
 
 const ORIGIN = 'https://logs.example';
 const PASSWORD = 'correct horse';
@@ -21,16 +19,9 @@ let platform;
 let env;
 
 before(async () => {
-  platform = await getPlatformProxy({
-    configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
-    persist: false,
-  });
+  platform = await startPlatform();
   // The tests ask for more than a visitor would, so the limits are off except where tested.
   env = { ...platform.env, ADMIN_PASSWORD: PASSWORD, UPLOAD_LIMIT: undefined, SUBMIT_LIMIT: undefined, ADMIN_LIMIT: undefined };
-  const folder = new URL('../migrations/', import.meta.url);
-  const schema = fs.readdirSync(folder).sort().map((name) => fs.readFileSync(new URL(name, folder), 'utf8')).join('\n');
-  const statements = schema.replace(/^\s*--.*$/gm, '').split(';').map((sql) => sql.trim()).filter(Boolean);
-  await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
 });
 
 after(() => platform.dispose());

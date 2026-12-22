@@ -13,12 +13,14 @@
 //   GET  /photos.json, /photos/:id       see photos.js
 //   /admin...                            see admin/index.js
 //
-// Every night it also copies the database to a second place (backup.js).
+// Every night it also copies the database to a second place (backup.js), and
+// once a week it updates the park list from POTA (park-updates.js).
 
 import { handleAdmin } from './admin/index.js';
 import { runBackup } from './backup.js';
 import { cleanCallsign, pruneEventsStatement, recordEvent } from './events.js';
 import { secured, withinLimit } from './limits.js';
+import { updateParks } from './park-updates.js';
 import { photoFeed, publicPhoto } from './photos.js';
 import { contestWindow } from './settings.js';
 import { OPERATOR_CLASSES, POWER_MULTIPLIERS, readLog, scoreSubmission } from './scoring.js';
@@ -102,6 +104,10 @@ export default {
   },
 
   async scheduled(event, env) {
+    if (event.cron?.endsWith('SUN')) {
+      await updateParks(env);
+      return;
+    }
     try {
       await runBackup(env, new Date(event.scheduledTime));
     } catch (error) {

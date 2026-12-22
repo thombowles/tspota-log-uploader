@@ -1,7 +1,8 @@
-// Contest dates and the park list.
+// Contest dates, the park list and its weekly update from POTA.
 
 import { contestWindow, parseUtc } from '../settings.js';
-import { escapeHtml, page, redirect } from './html.js';
+import { listParks, updateParks } from '../park-updates.js';
+import { escapeHtml, page, redirect, texasTime } from './html.js';
 
 const PARK_REFERENCE = /^[A-Z0-9]{1,4}-\d{4,5}$/;
 
@@ -9,6 +10,10 @@ export async function settingsPage(env, url) {
   const [parks, settings] = await env.DB.batch([
     env.DB.prepare('SELECT reference FROM parks ORDER BY reference'),
     env.DB.prepare('SELECT key, value FROM settings'),
+  ]);
+  const [named, updates] = await Promise.all([
+    listParks(env),
+    env.DB.prepare('SELECT at, message FROM park_updates ORDER BY id DESC LIMIT 20').all(),
   ]);
   const parkList = parks.results.map((row) => row.reference);
   let contest = { start: '', end: '' };
@@ -40,7 +45,23 @@ ${parkList.length === 0 ? '<p class="notice">The park list is empty. Logs cannot
   <p class="note">One reference per line, for example US-3051. Saving replaces the whole list.</p>
   <textarea name="parks" rows="14" spellcheck="false" aria-label="Valid parks">${escapeHtml(parkList.join('\n'))}</textarea>
   <p><button type="submit">Save park list</button></p>
-</form>`);
+</form>
+
+<h2>Weekly update from POTA</h2>
+<p class="note">Every Sunday morning, parks added or removed at POTA are also added to or removed from the list above.
+  Parks added by hand stay.</p>
+<form method="post" action="/admin/parks/update"><p><button type="submit">Update now</button></p></form>
+<ul>
+${updates.results.map((u) => `<li>${escapeHtml(texasTime(u.at))}: ${escapeHtml(u.message)}</li>`).join('\n') || '<li>No updates yet.</li>'}
+</ul>
+<details><summary>State parks at POTA (${named.length})</summary>
+<ul>
+${named.map((p) => `<li>${escapeHtml(p.reference)} ${escapeHtml(p.name)}</li>`).join('\n')}
+</ul></details>`);
+}
+
+export async function updateParksNow(env) {
+  return backToSettings((await updateParks(env)).message);
 }
 
 function backToSettings(message) {

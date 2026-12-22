@@ -1,7 +1,3 @@
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 // columns: { name, value: (row) => text }
 export function csv(fileName, columns, rows) {
   const lines = [columns.map((c) => csvCell(c.name)).join(',')];

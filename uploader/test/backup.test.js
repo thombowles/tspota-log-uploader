@@ -2,14 +2,12 @@
 // backup, restores it into the emptied database and compares.
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { getPlatformProxy } from 'wrangler';
 
 import { NOT_BACKED_UP, TABLES } from '../src/backup.js';
 import worker from '../src/index.js';
 import { restoreSql } from '../tools/restore.mjs';
+import { startPlatform } from './helpers/database.js';
 
 const ORIGIN = 'https://logs.example';
 const AUTH = { authorization: `Basic ${Buffer.from('admin:secret').toString('base64')}` };
@@ -19,18 +17,8 @@ let platform;
 let env;
 
 before(async () => {
-  platform = await getPlatformProxy({
-    configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
-    persist: false,
-  });
+  platform = await startPlatform();
   env = { ...platform.env, ADMIN_PASSWORD: 'secret', ADMIN_LIMIT: undefined };
-  // All three Workers' tables: they share the database.
-  for (const folder of ['../migrations/', '../../registration/migrations/', '../../certificates/migrations/']) {
-    const url = new URL(folder, import.meta.url);
-    const schema = fs.readdirSync(url).sort().map((name) => fs.readFileSync(new URL(name, url), 'utf8')).join('\n');
-    const statements = schema.replace(/^\s*--.*$/gm, '').split(';').map((sql) => sql.trim()).filter(Boolean);
-    await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
-  }
 });
 
 after(() => platform.dispose());

@@ -3,11 +3,6 @@
   "name": "tspota-certificates",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/admin", "/admin/*"]
-  },
   // The same database as the log uploader, which holds each year's entries.
   "d1_databases": [
     {
@@ -20,12 +15,15 @@
       "migrations_table": "d1_migrations_certificates"
     }
   ],
+  "vars": {
+    // The admin pages moved to the log uploader; the old address leads there.
+    "ADMIN_URL": "https://tspota-log-uploader.bowles-thomas.workers.dev/admin"
+  },
   // Old versions must not stay reachable at addresses of their own.
   "preview_urls": false,
   // For each visitor, a minute. See src/limits.js.
   "ratelimits": [
-    { "name": "CERTIFICATE_LIMIT", "namespace_id": "7321", "simple": { "limit": 60, "period": 60 } },
-    { "name": "ADMIN_LIMIT", "namespace_id": "7322", "simple": { "limit": 600, "period": 60 } }
+    { "name": "CERTIFICATE_LIMIT", "namespace_id": "7321", "simple": { "limit": 60, "period": 60 } }
   ],
   "observability": { "enabled": true }
 }

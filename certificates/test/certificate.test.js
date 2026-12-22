@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
+import { readArchiveCsv } from '../../uploader/src/admin/results-csv.js';
 import { certificateFor, ordinal } from '../src/certificate.js';
-import { readArchiveCsv } from '../src/import.js';
 
 const YEAR = 2030;
 const HEADER = ['Contest year', 'Callsign', 'Email', 'Club Callsign', 'Total Score', 'Operator Class', 'CW QSOs', 'Phone QSOs', 'Digital QSOs', 'Total Valid QSOs', 'QSO Points', 'Parks Activated', 'Parks Worked', 'Power Class', 'Power Multiplier', 'Parks Worked Multiplier', 'Parks Activated Multiplier', 'K5LRK Bonus', 'Multiple Parks Bonus'];

@@ -53,6 +53,10 @@ under `kv_namespaces`.
 npx wrangler kv namespace create tspota-backups
 ```
 
+The admin site also needs the tables of [registration](../registration/README.md)
+and [certificates](../certificates/README.md), which share the database: run
+`npm run db:remote` in those folders too, and set them up after this.
+
 Create the tables, then deploy. The deploy prints the site's address.
 
 ```bash
@@ -90,21 +94,26 @@ When updating a site that is already deployed, run `npm run db:remote` before
 
 ## The admin page
 
-`/admin` has six tabs. Everything is kept per contest year, taken from the
-contest dates, and only the latest submission from each station counts.
+`/admin` manages everything: log entries, registrations and certificates. Entries
+are kept per contest year, taken from the contest dates, and only the latest
+submission from each station counts.
 
 - **Entries**: the standings. "Show every column" and "Download CSV" have the
   same columns as the "Logs" sheet. Open an entry for its details, log files and
   photos, and for "Every QSO, with why it did or did not count".
+- **Registrations**: stations registered for a contest, with a CSV, and import
+  from the old spreadsheet. "Remove" takes a station off the public list.
 - **Reports**: everything the spreadsheet's other tabs worked out, always up to
   date with the latest entries: top scores (with QRP), certificates earned, club
   totals, parks activated, and year by year. Also rejected QSOs, entries with
   problems, and the score check. All but the score check download as CSV.
 - **Photos**: photos to review. "Add to website" publishes one; "Take off
   website" withdraws it.
+- **Certificates**: opens a year's certificates on the website once its scores are
+  final, and imports older results.
 - **Activity**: entries, refused files, errors and score changes from the last
   90 days, and logs uploaded but never submitted, searchable by callsign.
-- **Settings**: contest dates and the park list.
+- **Settings**: contest dates, the park list, and its weekly update from POTA.
 - **Backups**: the nightly copies, to download.
 
 ### Answering "why is my score wrong?" or "it would not upload"
@@ -203,6 +212,7 @@ the repository; delete that folder to start again.
 | `src/settings.js` | Contest dates |
 | `migrations/` | Database tables |
 | `src/backup.js` | Nightly backups |
+| `src/park-updates.js` | The weekly park list update from POTA |
 | `test/` | `npm test` |
 | `tools/sheet-to-sql.py` | Turns the old spreadsheet into SQL for past years |
 | `tools/restore.mjs` | Turns downloaded backups into SQL |
@@ -299,7 +309,8 @@ database itself is gone. The activity log and unsubmitted uploads are left out.
 - A new table must be added to `TABLES` in `src/backup.js`; a test checks.
 
 On the free plan this uses at most 800 of the 1,000 writes a day, some of
-the 1 GB, and one of the account's five cron triggers. Each run does a small
+the 1 GB, and one of the account's five cron triggers (the weekly park update is
+another). Each run does a small
 piece, to stay within 10 ms of CPU, so after a busy contest weekend the photos
 can take more than one night. Backups shows how many are still waiting.
 

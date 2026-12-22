@@ -6,8 +6,8 @@ separate piece with its own README and its own deployment.
 | Folder | What it is |
 | --- | --- |
 | `site/` | The TSPOTA website |
-| [`uploader/`](uploader/README.md) | Log upload, scoring, and the organisers' admin page: a Cloudflare Worker |
-| [`registration/`](registration/README.md) | Activator registration, scheduled activations, and the weekly park list update: a Cloudflare Worker |
+| [`uploader/`](uploader/README.md) | Log upload, scoring, the weekly park list update, backups, and the organisers' admin site: a Cloudflare Worker |
+| [`registration/`](registration/README.md) | Activator registration and scheduled activations: a Cloudflare Worker |
 | [`certificates/`](certificates/README.md) | Certificate download: a Cloudflare Worker |
 | [`apps-script/`](apps-script) | The original Google Apps Script projects these replace. `park-directory/` is replaced by a page in `site/` |
 
