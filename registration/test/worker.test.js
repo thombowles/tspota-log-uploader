@@ -194,7 +194,10 @@ test('both spreadsheet tabs can be imported, twice without harm', async () => {
 });
 
 test('a flood of registrations from one visitor is stopped', async () => {
-  const limited = { ...env, REGISTER_LIMIT: platform.env.REGISTER_LIMIT };
+  assert.ok(platform.env.REGISTER_LIMIT && platform.env.ADMIN_LIMIT, 'set up in wrangler.jsonc');
+  // Cloudflare's starts again every minute, which would make this depend on the clock.
+  let count = 0;
+  const limited = { ...env, REGISTER_LIMIT: { limit: async () => ({ success: ++count <= 10 }) } };
   const send = () => worker.fetch(new Request('https://registration.example/api/register', { method: 'POST', body: 'null' }), limited);
   for (let i = 0; i < 10; i++) assert.equal((await send()).status, 400);
   assert.equal((await send()).status, 429);
