@@ -1,5 +1,6 @@
 // Regenerates test/fixtures/golden.json.
 //
+//   npm run golden          (uses Code.gs at the repository root)
 //   node tools/make-golden.mjs path/to/Code.gs
 //
 // Runs the deployed Apps Script version (its Code.gs) on the
@@ -121,13 +122,21 @@ const CASES = [
     ]],
   },
   {
+    name: 'park references match in any letter case',
+    form: { callsign: 'K5AAA', operatorClass: 'SOTXP', powerClass: 'LOW' },
+    files: [['mixed-case.adi', adif(
+      { ...day1, call: 'W5AAA', station_callsign: 'K5AAA', my_sig_info: 'US-3001', sig_info: 'us-3002' },
+      { ...day1, call: 'W5AAB', station_callsign: 'K5AAA', my_sig_info: 'Us-3001', sig_info: 'Us-3002' }, // one park activated, one worked
+      { ...day1, call: 'W5AAA', station_callsign: 'K5AAA', my_sig_info: 'us-3001' }, // so this is a duplicate
+      { ...day1, call: 'W5AAC', station_callsign: 'K5AAA', my_sig_info: 'us-3003' },
+    )]],
+  },
+  {
     name: 'known quirks of the Apps Script version, kept as they are',
     form: { callsign: 'K5AAA', operatorClass: 'SOTXP', powerClass: 'LOW' },
     files: [['quirks.adi', adif(
       // A five-digit worked park is read as its first four digits, so it is dropped as unknown.
       { ...day1, call: 'W5AAA', station_callsign: 'K5AAA', my_sig_info: 'US-3001', sig_info: 'US-13588' },
-      // The same activated park in different letter case counts as two parks.
-      { ...day1, call: 'W5AAB', station_callsign: 'K5AAA', my_sig_info: 'Us-3001' },
       // A rejected QSO still takes the duplicate slot, so the good copy after it is a duplicate.
       { ...day1, call: 'W5AAC', station_callsign: 'K5AAA', my_sig_info: 'US-3002', qso_date: '20300401' },
       { ...day1, call: 'W5AAC', station_callsign: 'K5AAA', my_sig_info: 'US-3002' },
@@ -209,11 +218,7 @@ function runAppsScript(code, testCase) {
   };
 }
 
-const codePath = process.argv[2];
-if (!codePath) {
-  console.error('Usage: node tools/make-golden.mjs path/to/Code.gs');
-  process.exit(1);
-}
+const codePath = process.argv[2] || new URL('../../Code.gs', import.meta.url);
 const code = fs.readFileSync(codePath, 'utf8');
 const golden = {
   parks: PARKS,

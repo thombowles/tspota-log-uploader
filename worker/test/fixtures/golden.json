@@ -287,6 +287,42 @@
       }
     },
     {
+      "name": "park references match in any letter case",
+      "form": {
+        "clubCallsign": "",
+        "activationReport": "",
+        "callsign": "K5AAA",
+        "operatorClass": "SOTXP",
+        "powerClass": "LOW"
+      },
+      "photos": 0,
+      "files": [
+        {
+          "name": "mixed-case.adi",
+          "text": "Made-up log\n<ADIF_VER:5>3.1.4 <PROGRAMID:4>TEST <EOH>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAA <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3001 <SIG_INFO:7>us-3002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAB <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>Us-3001 <SIG_INFO:7>Us-3002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAA <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>us-3001 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAC <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>us-3003 <EOR>\n"
+        }
+      ],
+      "expected": {
+        "totalScore": 15,
+        "cwQsos": 0,
+        "phoneQsos": 3,
+        "digitalQsos": 0,
+        "totalValidQsos": 3,
+        "qsoPoints": 3,
+        "parksActivated": "US-3001\nUS-3003",
+        "parksWorked": "US-3002",
+        "powerMultiplier": 2,
+        "parksWorkedMultiplier": 1,
+        "parksActivatedMultiplier": 2,
+        "k5lrkBonus": false,
+        "multiParkBonus": false,
+        "photoReportBonus": false,
+        "totalBonusPoints": 0,
+        "fileErrors": "",
+        "invalidQsos": "2030-04-13T15:00:00.000Z\nCall:W5AAA | Mode:SSB | Band:20M | 14.250MHz | My Park:US-3001\nDuplicate"
+      }
+    },
+    {
       "name": "known quirks of the Apps Script version, kept as they are",
       "form": {
         "clubCallsign": "",
@@ -299,21 +335,21 @@
       "files": [
         {
           "name": "quirks.adi",
-          "text": "Made-up log\n<ADIF_VER:5>3.1.4 <PROGRAMID:4>TEST <EOH>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAA <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3001 <SIG_INFO:8>US-13588 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAB <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>Us-3001 <EOR>\n<QSO_DATE:8>20300401 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAC <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAC <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAD <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3001 <SIG_INFO:7>CA-0001 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAD <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3002 <SIG_INFO:7>CA-0002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAD <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3003 <SIG_INFO:7>CA-0003 <EOR>\n"
+          "text": "Made-up log\n<ADIF_VER:5>3.1.4 <PROGRAMID:4>TEST <EOH>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAA <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3001 <SIG_INFO:8>US-13588 <EOR>\n<QSO_DATE:8>20300401 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAC <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAC <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAD <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3001 <SIG_INFO:7>CA-0001 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAD <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3002 <SIG_INFO:7>CA-0002 <EOR>\n<QSO_DATE:8>20300413 <TIME_ON:6>150000 <BAND:3>20M <FREQ:6>14.250 <MODE:3>SSB <CALL:5>W5AAD <STATION_CALLSIGN:5>K5AAA <MY_SIG_INFO:7>US-3003 <SIG_INFO:7>CA-0003 <EOR>\n"
         }
       ],
       "expected": {
-        "totalScore": 130,
+        "totalScore": 120,
         "cwQsos": 0,
-        "phoneQsos": 5,
+        "phoneQsos": 4,
         "digitalQsos": 0,
-        "totalValidQsos": 5,
-        "qsoPoints": 5,
-        "parksActivated": "US-3001\nUs-3001\nUS-3002\nUS-3003",
+        "totalValidQsos": 4,
+        "qsoPoints": 4,
+        "parksActivated": "US-3001\nUS-3002\nUS-3003",
         "parksWorked": "",
         "powerMultiplier": 2,
         "parksWorkedMultiplier": 0,
-        "parksActivatedMultiplier": 4,
+        "parksActivatedMultiplier": 3,
         "k5lrkBonus": false,
         "multiParkBonus": true,
         "photoReportBonus": false,

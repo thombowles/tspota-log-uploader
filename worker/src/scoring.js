@@ -1,7 +1,7 @@
 // Contest rules: QSO validation, duplicate detection and scoring.
 //
 // This is a port of validateQso / isDuplicateQso / calculateOverallScore from
-// the Apps Script version (apps-script-v2/Code.gs) and is meant to give the
+// the Apps Script version (Code.gs at the repository root) and is meant to give the
 // same result for the same files. test/parity.test.js runs both and compares.
 // Rule changes belong here, but expect that test to need updating with them.
 
@@ -144,6 +144,9 @@ export function scoreSubmission(input) {
       }
       // An activator's park can come from the file name when the log lacks it.
       if (!qso.my_sig_info && fromName.park) qso.my_sig_info = fromName.park;
+      // Park references are the same park in any letter case (Us-3000 is US-3000).
+      if (qso.my_sig_info) qso.my_sig_info = qso.my_sig_info.toUpperCase();
+      if (qso.sig_info) qso.sig_info = qso.sig_info.toUpperCase();
 
       const logCallsign = qso.station_callsign || qso.operator || fromName.callsign;
       if (!logCallsign) {
@@ -156,7 +159,7 @@ export function scoreSubmission(input) {
       if (workedPark) qso.sig_info = workedPark;
 
       if (isActivator) {
-        const myPark = qso.my_sig_info ? qso.my_sig_info.toUpperCase() : null;
+        const myPark = qso.my_sig_info;
         if (!myPark) {
           reasons.push('Missing my_sig_info for activator');
         } else if (!PARK_FORMAT.test(myPark)) {

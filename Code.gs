@@ -376,6 +376,15 @@ function validateQso(formData, qso, filename) {
     qso['my_sig_info'] = extractedPark.toUpperCase();
   }
 
+  // Park references are the same park in any letter case (Us-3000 is US-3000),
+  // so compare and count them in upper case.
+  if (qso['my_sig_info']) {
+    qso['my_sig_info'] = qso['my_sig_info'].toUpperCase();
+  }
+  if (qso['sig_info']) {
+    qso['sig_info'] = qso['sig_info'].toUpperCase();
+  }
+
   // 1. Validate Callsign (critical field)
   var stationCallsign = qso['station_callsign'] || qso['operator'] || extractedCallsign;
   var formCallsign = formData.callsign;
