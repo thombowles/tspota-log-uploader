@@ -13,10 +13,12 @@
 //   GET  /admin/activity               uploads, errors, score changes   activity.js
 //   GET  /admin/settings               contest dates and park list      settings.js
 //   POST /admin/settings, /admin/parks
+//   GET  /admin/backups[/:name]         nightly copies                   backups.js
 //
 // Lists take ?year=; without it they show the contest the dates are set for.
 
 import { activityPage } from './activity.js';
+import { backupDownload, backupsPage } from './backups.js';
 import {
   checkJson, entriesPage, exportCsv, fileDownload, qsosPage, saveRescore, submissionPage,
 } from './entries.js';
@@ -52,6 +54,7 @@ export async function handleAdmin(request, env, url) {
     if (section === 'reports') return reportsPage(env, url, id);
     if (section === 'photos') return photosPage(env, url);
     if (section === 'activity') return activityPage(env, url);
+    if (section === 'backups') return id ? backupDownload(env, id) : backupsPage(env, url);
     if (section === 'settings') return settingsPage(env, url);
   }
   if (request.method === 'POST') {

@@ -477,8 +477,23 @@ test('a log that was uploaded but never submitted is listed with its callsign', 
   assert.match(await admin('/admin/activity?callsign=K5LOS'), /lost\.adi<\/a><\/td><td class="number">0<\/td><td>Invalid ADIF file: Missing &lt;EOH&gt; tag/);
 });
 
+// Counts like Cloudflare's, without starting again when a new minute begins,
+// which would make the test depend on the clock.
+function limiter(limit) {
+  const counts = new Map();
+  return {
+    limit: async ({ key, delta = 1 }) => {
+      const count = (counts.get(key) || 0) + delta;
+      if (count > limit) return { success: false };
+      counts.set(key, count);
+      return { success: true };
+    },
+  };
+}
+
 test('too many requests from one visitor are refused, whatever the password', async (t) => {
-  const limited = { ...env, ADMIN_LIMIT: platform.env.ADMIN_LIMIT, UPLOAD_LIMIT: platform.env.UPLOAD_LIMIT };
+  assert.ok(platform.env.ADMIN_LIMIT && platform.env.UPLOAD_LIMIT && platform.env.SUBMIT_LIMIT, 'set up in wrangler.jsonc');
+  const limited = { ...env, ADMIN_LIMIT: limiter(600), UPLOAD_LIMIT: limiter(120) };
   const visit = (headers) => worker.fetch(new Request(`${ORIGIN}/admin`, { headers }), limited);
   const wrong = { authorization: `Basic ${Buffer.from('admin:guess').toString('base64')}` };
   for (let i = 0; i < 10; i++) assert.equal((await visit(wrong)).status, 401);

@@ -10,7 +10,7 @@ const MAX_BROWSER_REPORTS_PER_HOUR = 100;
 
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 
-// kind: submitted | upload-failed | submit-failed | server-error | browser-error | rescored
+// kind: submitted | upload-failed | submit-failed | server-error | browser-error | rescored | backup-failed
 export function eventStatement(env, { kind, callsign = '', fileName = '', message }) {
   const fromBrowser = kind === 'browser-error';
   return env.DB.prepare(

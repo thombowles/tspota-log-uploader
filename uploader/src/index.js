@@ -12,8 +12,11 @@
 //   POST /api/problem                    body: JSON, a failure seen only by the browser
 //   GET  /photos.json, /photos/:id       see photos.js
 //   /admin...                            see admin/index.js
+//
+// Every night it also copies the database to a second place (backup.js).
 
 import { handleAdmin } from './admin/index.js';
+import { runBackup } from './backup.js';
 import { cleanCallsign, pruneEventsStatement, recordEvent } from './events.js';
 import { secured, withinLimit } from './limits.js';
 import { photoFeed, publicPhoto } from './photos.js';
@@ -95,6 +98,18 @@ export default {
       console.error(error);
       await recordEvent(env, { ...about, kind: 'server-error', message: `${url.pathname}: ${error.message}` });
       return json({ success: false, message: 'Something went wrong on the server. Please try again.' }, 500);
+    }
+  },
+
+  async scheduled(event, env) {
+    try {
+      await runBackup(env, new Date(event.scheduledTime));
+    } catch (error) {
+      console.error('Backup failed', error);
+      // It is tried again every few minutes; once an hour is enough to say so.
+      if (new Date(event.scheduledTime).getUTCMinutes() === 0) {
+        await recordEvent(env, { kind: 'backup-failed', message: error.message });
+      }
     }
   },
 };

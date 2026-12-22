@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --persist-to ../.wrangler-local",
+    "dev": "wrangler dev --test-scheduled --persist-to ../.wrangler-local",
     "deploy": "wrangler deploy",
     "test": "node --test",
     "golden": "node tools/make-golden.mjs",

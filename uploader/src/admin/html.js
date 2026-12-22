@@ -8,6 +8,7 @@ const TABS = [
   ['photos', '/admin/photos', 'Photos'],
   ['activity', '/admin/activity', 'Activity'],
   ['settings', '/admin/settings', 'Settings'],
+  ['backups', '/admin/backups', 'Backups'],
 ];
 
 export function escapeHtml(value) {
