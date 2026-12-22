@@ -4,8 +4,10 @@ import { contestWindow } from '../settings.js';
 
 const TABS = [
   ['entries', '/admin', 'Entries'],
+  ['registrations', '/admin/registrations', 'Registrations'],
   ['reports', '/admin/reports', 'Reports'],
   ['photos', '/admin/photos', 'Photos'],
+  ['certificates', '/admin/certificates', 'Certificates'],
   ['activity', '/admin/activity', 'Activity'],
   ['settings', '/admin/settings', 'Settings'],
   ['backups', '/admin/backups', 'Backups'],
@@ -14,6 +16,8 @@ const TABS = [
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+export const texasTime = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short' });
 
 export const utc = (iso) => (iso ? `${String(iso).replace('T', ' ').slice(0, 19)}Z` : 'Not recorded');
 

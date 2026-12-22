@@ -1,5 +1,7 @@
 // Reads a CSV of the Archive tab of the "TSPOTA Log Submissions" spreadsheet.
 
+import { parseCsv } from './read-csv.js';
+
 // Certificates began in 2025; the older rows have no class or bonuses.
 const FIRST_YEAR = 2025;
 
@@ -34,29 +36,3 @@ export function readArchiveCsv(text) {
 const parkCount = (cell) => (cell ? cell.split('\n').length : 0);
 // The sheet has TRUE/FALSE in some rows and a number of points in others.
 const isYes = (cell) => (['', '0', 'FALSE', 'NO'].includes(cell.toUpperCase()) ? 0 : 1);
-
-// Rows as arrays of cells. Quoted cells may hold commas, quotes and newlines.
-export function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let cell = '';
-  let quoted = false;
-  const input = text.replace(/^\ufeff/, '');
-  for (let i = 0; i < input.length; i++) {
-    const c = input[i];
-    if (quoted) {
-      if (c !== '"') cell += c;
-      else if (input[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
-    } else if (c === '"') {
-      quoted = true;
-    } else if (c === ',' || c === '\n') {
-      row.push(cell);
-      cell = '';
-      if (c === '\n') { rows.push(row); row = []; }
-    } else if (c !== '\r') {
-      cell += c;
-    }
-  }
-  if (cell !== '' || row.length > 0) rows.push([...row, cell]);
-  return rows;
-}

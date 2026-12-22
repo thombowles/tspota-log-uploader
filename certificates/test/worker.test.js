@@ -10,7 +10,6 @@ import { getPlatformProxy } from 'wrangler';
 import worker from '../src/index.js';
 
 const ORIGIN = 'https://certificates.example';
-const AUTH = { authorization: `Basic ${Buffer.from('admin:correct horse').toString('base64')}`, origin: ORIGIN };
 
 let platform;
 let env;
@@ -18,7 +17,7 @@ let env;
 before(async () => {
   platform = await getPlatformProxy({ configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)), persist: false });
   // The tests ask for more than a visitor would, so the limits are off except where tested.
-  env = { ...platform.env, ADMIN_PASSWORD: 'correct horse', CERTIFICATE_LIMIT: undefined, ADMIN_LIMIT: undefined };
+  env = { ...platform.env, CERTIFICATE_LIMIT: undefined };
   for (const path of ['../../uploader/migrations/', '../migrations/']) {
     const folder = new URL(path, import.meta.url);
     for (const name of fs.readdirSync(folder).sort()) {
@@ -31,13 +30,7 @@ before(async () => {
 after(() => platform.dispose());
 
 const call = (path, init) => worker.fetch(new Request(ORIGIN + path, init), env);
-const saved = (response) => new URL(response.headers.get('location'), ORIGIN).searchParams.get('saved');
-
-function post(path, fields, headers = AUTH) {
-  const body = new FormData();
-  for (const [name, value] of Object.entries(fields)) body.set(name, value);
-  return call(path, { method: 'POST', headers, body });
-}
+const open = (year) => env.DB.prepare('INSERT INTO certificate_years (contest_year) VALUES (?)').bind(year).run();
 
 let submitted = 0;
 function submission(callsign, score, extra = {}) {
@@ -51,12 +44,6 @@ function submission(callsign, score, extra = {}) {
   return env.DB.prepare(`INSERT INTO submissions (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...Object.values(values)).run();
 }
 
-test('the admin page needs the password, and forms must come from this site', async () => {
-  assert.equal((await call('/admin')).status, 401);
-  assert.equal((await call('/admin', { headers: AUTH })).status, 200);
-  assert.equal((await post('/admin/year', { year: '2031', open: '1' }, { ...AUTH, origin: 'https://elsewhere.example' })).status, 403);
-});
-
 test("the uploader's results are used once their year is opened", async () => {
   await submission('W5AAA', 50);
   await submission('W5AAA', 200, { parks_activated: 'US-3001\nUS-3002\nUS-3003\nUS-3004\nUS-3005', parks_worked: 'US-3001', k5lrk_bonus: 1 });
@@ -64,7 +51,7 @@ test("the uploader's results are used once their year is opened", async () => {
 
   assert.equal((await call('/api/certificate?callsign=W5AAA&year=2031')).status, 404);
   assert.deepEqual(await (await call('/api/years')).json(), []);
-  await post('/admin/year', { year: '2031', open: '1' });
+  await open(2031);
   assert.deepEqual(await (await call('/api/years')).json(), [2031]);
 
   const { date, ...first } = await (await call('/api/certificate?callsign=w5aaa&year=2031')).json();
@@ -80,17 +67,20 @@ test("the uploader's results are used once their year is opened", async () => {
   assert.equal(missing.status, 404);
   assert.match((await missing.json()).message, /No submission found for callsign W5ZZZ in 2031/);
 
-  await post('/admin/year', { year: '2031', open: '0' });
+  await env.DB.prepare('DELETE FROM certificate_years').run();
   assert.equal((await call('/api/certificate?callsign=W5AAA&year=2031')).status, 404);
 });
 
-test('past results are imported, and importing again replaces them', async () => {
-  const header = 'Contest year,Callsign,Email,Club Callsign,Total Score,Operator Class,Parks Activated,Parks Worked,K5LRK Bonus,Multiple Parks Bonus';
-  const file = (text) => ({ file: new File([text], 'archive.csv', { type: 'text/csv' }) });
-  assert.match(saved(await post('/admin/import', file('a,b\n1,2'))), /^Nothing imported/);
-  assert.match(saved(await post('/admin/import', file(`${header}\n2030,W5AAA,a@example.com,,10,SO,,,FALSE,FALSE\n2030,W5BBB,,,20,SO,,,,`))), /2030: 2 stations/);
-  assert.equal((await (await call('/api/certificate?callsign=W5AAA&year=2030')).json()).position, '2nd Place');
-  assert.match(saved(await post('/admin/import', file(`${header}\n2030,W5AAA,,,10,SO,,,TRUE,`))), /2030: 1 stations/);
-  assert.deepEqual((await (await call('/api/certificate?callsign=W5AAA&year=2030')).json()).awards, ['K5LRK Special Event Certificate']);
-  assert.match(await (await call('/admin', { headers: AUTH })).text(), /Close 2030/);
+test("imported results are used instead of the uploader's", async () => {
+  await env.DB.prepare(`INSERT INTO past_results (contest_year, callsign, club_callsign, operator_class, total_score, parks_activated, parks_worked, k5lrk_bonus, multi_park_bonus)
+    VALUES (2031, 'W5BBB', '', 'SOTXP', 300, 0, 0, 1, 0)`).run();
+  await open(2031);
+  const found = await (await call('/api/certificate?callsign=W5BBB&year=2031')).json();
+  assert.deepEqual([found.position, found.score, found.awards], ['1st Place', 300, ['K5LRK Special Event Certificate']]);
+});
+
+test('the old admin address leads to the new one', async () => {
+  const response = await call('/admin', { redirect: 'manual' });
+  assert.equal(response.status, 302);
+  assert.equal(new URL(response.headers.get('location')).pathname, '/admin/certificates');
 });

@@ -2,15 +2,14 @@
 //
 //   GET /api/years                          JSON: years with certificates, newest first
 //   GET /api/certificate?callsign=&year=    JSON: what goes on the certificate
-//   /admin...                               see admin.js
+//   /admin...                               moved to the log uploader's admin site
 //
 // The PDF itself is made in the visitor's browser (site/src/assets/certificate-pdf.js).
 // Making one here would take more than the 10 ms of CPU a request gets on the
 // Workers free plan.
 
-import { handleAdmin } from './admin.js';
 import { certificateFor } from './certificate.js';
-import { secured, withinLimit } from './limits.js';
+import { withinLimit } from './limits.js';
 import { openYears, yearResults } from './results.js';
 
 // The website is at another address, so its pages need permission to read this.
@@ -20,7 +19,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return secured(await handleAdmin(request, env, url));
+      if (request.method === 'GET' && /^\/admin(\/|$)/.test(url.pathname)) return Response.redirect(`${env.ADMIN_URL}/certificates`, 302);
       if (request.method === 'GET' && url.pathname === '/api/years') return json(await openYears(env));
       if (request.method === 'GET' && url.pathname === '/api/certificate') {
         if (!(await withinLimit(env.CERTIFICATE_LIMIT, request, 'certificate'))) {

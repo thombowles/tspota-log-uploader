@@ -1,7 +1,6 @@
-// Saving and reading registrations.
+// Saving and reading registrations. The log uploader's admin site uses this too.
 
 import { UserError } from './errors.js';
-import { listParks } from './parks.js';
 import { registrationYear } from './year.js';
 
 const CALLSIGN = /^[A-Z0-9/]{3,15}$/;
@@ -12,6 +11,11 @@ const MODES = ['SSB', 'CW', 'Digital'];
 export const DAYS = ['Friday', 'Saturday', 'Sunday'];
 const MAX_NAME_LENGTH = 100;
 const MAX_COMMENTS_LENGTH = 2000;
+
+export async function listParks(env) {
+  const { results } = await env.DB.prepare('SELECT reference, name FROM park_details ORDER BY reference').all();
+  return results;
+}
 
 export async function register(env, form) {
   const callsign = String(form.callsign || '').toUpperCase().replace(/\s/g, '');

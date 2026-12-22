@@ -1,30 +1,40 @@
 // Admin pages, behind HTTP Basic auth (any user name; password = ADMIN_PASSWORD secret).
 //
-//   GET  /admin                        standings                        entries.js
+//   GET  /admin, /admin/entries        standings                        entries.js
 //   GET  /admin/export.csv             one row per station, same columns as the Apps Script sheet
 //   GET  /admin/submission/:id         one submission in full
 //   GET  /admin/submission/:id/qsos    every QSO in it and why it did or did not count
 //   GET  /admin/submission/:id/check   JSON: its score under the current rules
 //   POST /admin/submission/:id/rescore save that score
 //   GET  /admin/file/:id               a stored log or photo
+//   GET  /admin/registrations[/export.csv]                             registrations.js
+//   POST /admin/registrations/remove, /admin/registrations/import
 //   GET  /admin/reports[/:name[.csv]]  reports                          reports.js
 //   GET  /admin/photos                 photo review                     photos.js
 //   POST /admin/photos/:id             publish, skip or take down a photo
+//   GET  /admin/certificates           years with certificates          certificates.js
+//   POST /admin/certificates/year, /admin/certificates/import
 //   GET  /admin/activity               uploads, errors, score changes   activity.js
 //   GET  /admin/settings               contest dates and park list      settings.js
-//   POST /admin/settings, /admin/parks
+//   POST /admin/settings, /admin/parks, /admin/parks/update
 //   GET  /admin/backups[/:name]         nightly copies                   backups.js
 //
 // Lists take ?year=; without it they show the contest the dates are set for.
 
 import { activityPage } from './activity.js';
 import { backupDownload, backupsPage } from './backups.js';
+import { certificatesPage, importResults, setCertificateYear } from './certificates.js';
 import {
   checkJson, entriesPage, exportCsv, fileDownload, qsosPage, saveRescore, submissionPage,
 } from './entries.js';
 import { photosPage, reviewPhoto } from './photos.js';
+import {
+  exportRegistrations, importRegistrations, registrationsPage, removeRegistration,
+} from './registrations.js';
 import { reportsPage } from './reports.js';
-import { saveParks, saveSettings, settingsPage } from './settings.js';
+import {
+  saveParks, saveSettings, settingsPage, updateParksNow,
+} from './settings.js';
 import { tooMany, withinLimit, WRONG_PASSWORD_COST } from '../limits.js';
 
 export async function handleAdmin(request, env, url) {
@@ -45,7 +55,10 @@ export async function handleAdmin(request, env, url) {
 
   const [, , section = '', id = '', action = ''] = url.pathname.replace(/\/+$/, '').split('/');
   if (request.method === 'GET') {
-    if (section === '') return entriesPage(env, url);
+    if (section === '' || section === 'entries') return entriesPage(env, url);
+    if (section === 'registrations' && id === '') return registrationsPage(env, url);
+    if (section === 'registrations' && id === 'export.csv') return exportRegistrations(env, url);
+    if (section === 'certificates') return certificatesPage(env, url);
     if (section === 'export.csv') return exportCsv(env, url);
     if (section === 'submission' && action === '') return submissionPage(env, url, id);
     if (section === 'submission' && action === 'qsos') return qsosPage(env, url, id);
@@ -63,7 +76,11 @@ export async function handleAdmin(request, env, url) {
     if (request.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
     const form = await request.formData();
     if (section === 'settings') return saveSettings(env, form);
-    if (section === 'parks') return saveParks(env, form);
+    if (section === 'parks') return id === 'update' ? updateParksNow(env) : saveParks(env, form);
+    if (section === 'registrations' && id === 'remove') return removeRegistration(env, form);
+    if (section === 'registrations' && id === 'import') return importRegistrations(env, form);
+    if (section === 'certificates' && id === 'year') return setCertificateYear(env, form);
+    if (section === 'certificates' && id === 'import') return importResults(env, form);
     if (section === 'photos' && id) return reviewPhoto(env, form, id);
     if (section === 'submission' && action === 'rescore') return saveRescore(env, id);
   }

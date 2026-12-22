@@ -21,8 +21,9 @@
   // Nightly copies of the database (src/backup.js). Not public: only the
   // admin pages hand them out.
   "kv_namespaces": [{ "binding": "BACKUPS", "id": "c4642ad75af24180a5b70160a4bcdc94" }],
-  // Every five minutes from 07:00 to 11:55 UTC, the night in Texas.
-  "triggers": { "crons": ["*/5 7-11 * * *"] },
+  // The backup: every five minutes from 07:00 to 11:55 UTC, the night in Texas.
+  // The weekly park update: Sundays at 08:00 UTC. src/index.js knows it by "SUN".
+  "triggers": { "crons": ["*/5 7-11 * * *", "0 8 * * SUN"] },
   "vars": {
     // Used until the contest dates are set on the admin page. "YYYY-MM-DD HH:MM:SS", UTC.
     "CONTEST_START_UTC": "2026-04-18 00:00:00",

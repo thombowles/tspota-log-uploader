@@ -5,15 +5,11 @@
 //   POST /api/register      body: JSON form fields
 //   GET  /activations.json  the scheduled activations: { year, columns, rows }
 //   GET  /activations.csv   the same, as CSV
-//   /admin...               see admin.js
-//
-// Once a week it also updates the park list from POTA (parks.js).
+//   /admin...               moved to the log uploader's admin site
 
-import { handleAdmin } from './admin.js';
 import { activationsCsv, activationsJson } from './activations.js';
-import { secured, withinLimit } from './limits.js';
-import { listParks, updateParks } from './parks.js';
-import { register } from './registrations.js';
+import { withinLimit } from './limits.js';
+import { listParks, register } from './registrations.js';
 import { UserError } from './errors.js';
 
 const MAX_FORM_BYTES = 32_000;
@@ -25,7 +21,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return secured(await handleAdmin(request, env, url));
+      if (request.method === 'GET' && /^\/admin(\/|$)/.test(url.pathname)) {
+        return Response.redirect(`${env.ADMIN_URL}/${url.pathname.startsWith('/admin/parks') ? 'settings' : 'registrations'}`, 302);
+      }
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method === 'GET' && url.pathname === '/activations.json') return json(await activationsJson(env));
       if (request.method === 'GET' && url.pathname === '/activations.csv') return await activationsCsv(env);
@@ -42,10 +40,6 @@ export default {
       console.error(error);
       return json({ success: false, message: 'Something went wrong on the server. Please try again.' }, 500);
     }
-  },
-
-  async scheduled(event, env) {
-    await updateParks(env);
   },
 };
 
