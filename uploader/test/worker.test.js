@@ -25,7 +25,8 @@ before(async () => {
     configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
     persist: false,
   });
-  env = { ...platform.env, ADMIN_PASSWORD: PASSWORD };
+  // The tests ask for more than a visitor would, so the limits are off except where tested.
+  env = { ...platform.env, ADMIN_PASSWORD: PASSWORD, UPLOAD_LIMIT: undefined, SUBMIT_LIMIT: undefined, ADMIN_LIMIT: undefined };
   const folder = new URL('../migrations/', import.meta.url);
   const schema = fs.readdirSync(folder).sort().map((name) => fs.readFileSync(new URL(name, folder), 'utf8')).join('\n');
   const statements = schema.replace(/^\s*--.*$/gm, '').split(';').map((sql) => sql.trim()).filter(Boolean);
@@ -474,4 +475,58 @@ test('a log that was uploaded but never submitted is listed with its callsign', 
   assert.equal((await admin('/admin/activity?callsign=K5LOS')).includes('lost.adi'), false); // still filling in the form
   await env.DB.prepare('UPDATE files SET uploaded_at = ? WHERE name = ?').bind(new Date(Date.now() - 600_000).toISOString(), 'lost.adi').run();
   assert.match(await admin('/admin/activity?callsign=K5LOS'), /lost\.adi<\/a><\/td><td class="number">0<\/td><td>Invalid ADIF file: Missing &lt;EOH&gt; tag/);
+});
+
+test('too many requests from one visitor are refused, whatever the password', async (t) => {
+  const limited = { ...env, ADMIN_LIMIT: platform.env.ADMIN_LIMIT, UPLOAD_LIMIT: platform.env.UPLOAD_LIMIT };
+  const visit = (headers) => worker.fetch(new Request(`${ORIGIN}/admin`, { headers }), limited);
+  const wrong = { authorization: `Basic ${Buffer.from('admin:guess').toString('base64')}` };
+  for (let i = 0; i < 10; i++) assert.equal((await visit(wrong)).status, 401);
+  assert.equal((await visit(wrong)).status, 429);
+  assert.equal((await visit(AUTH)).status, 429);
+  assert.equal((await visit({})).status, 401); // the password prompt itself is not counted
+
+  const send = () => worker.fetch(new Request(`${ORIGIN}/api/files?kind=other`, { method: 'POST' }), limited);
+  for (let i = 0; i < 120; i++) assert.equal((await send()).status, 400);
+  const refused = await send();
+  assert.equal(refused.status, 429);
+  assert.equal(refused.headers.get('access-control-allow-origin'), '*'); // or the form could not read the reason
+
+  // A limiter that fails must not close the site.
+  t.mock.method(console, 'error', () => {});
+  const broken = { ...env, ADMIN_LIMIT: { limit: async () => { throw new Error('down'); } } };
+  assert.equal((await worker.fetch(new Request(`${ORIGIN}/admin`, { headers: AUTH }), broken)).status, 200);
+});
+
+test('admin answers carry the security headers', async () => {
+  for (const path of ['/admin', '/admin/export.csv']) {
+    const { headers } = await call(path, { headers: AUTH });
+    assert.equal(headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(headers.get('referrer-policy'), 'same-origin');
+  }
+});
+
+test('photos stop before logs when the database fills up', async () => {
+  const fill = (size) => env.DB.prepare(
+    "INSERT OR REPLACE INTO files (id, submission_id, kind, name, size, uploaded_at) VALUES ('filler', 'x', 'photo', 'x', ?, '2020-01-01')",
+  ).bind(size).run();
+  await fill(300_000_001);
+  const photo = await upload('photo', 'a.jpg', JPEG);
+  assert.equal(photo.status, 503);
+  assert.match(photo.message, /no room for more photos/);
+  assert.equal((await upload('log', 'a.adi', HEADER + record('W5AAA'))).status, 200);
+  await fill(430_000_001);
+  assert.equal((await upload('log', 'a.adi', HEADER + record('W5AAA'))).status, 503);
+  await env.DB.prepare("DELETE FROM files WHERE id = 'filler'").run();
+});
+
+test('an entry replaced from another email address is pointed out', async () => {
+  const send = async (email) => {
+    const log = await upload('log', 'a.adi', HEADER + record('W5AAA'));
+    assert.equal((await submit({ callsign: 'K5ZZT', email, logIds: [log.id] })).status, 200);
+    return (await env.DB.prepare("SELECT message FROM events WHERE callsign = 'K5ZZT' ORDER BY id DESC LIMIT 1").first()).message;
+  };
+  assert.doesNotMatch(await send('operator@example.com'), /Email differs/);
+  assert.doesNotMatch(await send('Operator@example.com'), /Email differs/);
+  assert.match(await send('someone@example.com'), /Email differs from the entry it replaces/);
 });

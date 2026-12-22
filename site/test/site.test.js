@@ -49,7 +49,8 @@ test("every internal link and image leads somewhere", () => {
   const read = (file) => readFileSync(join(out, file), "utf8");
   const broken = [];
   for (const page of pages) {
-    for (const [, link] of read(page).matchAll(/(?:href|src)="([/#][^"]*)"/g)) {
+    const inSrcsets = [...read(page).matchAll(/srcset="([^"]*)"/g)].flatMap(([, set]) => set.split(", ").map((part) => ["", part.split(" ")[0]]));
+    for (const [, link] of [...read(page).matchAll(/(?:href|src)="([/#][^"]*)"/g), ...inSrcsets]) {
       const [path, id] = link.split("#");
       const target = path === "" ? page : path.endsWith("/") ? join(path, "index.html") : path;
       if (!existsSync(join(out, target))) broken.push(`${page}: ${link}`);
@@ -57,4 +58,21 @@ test("every internal link and image leads somewhere", () => {
     }
   }
   assert.deepEqual(broken, []);
+});
+
+test("styles and scripts are at addresses that change with their contents", () => {
+  const home = readFileSync(join(out, "index.html"), "utf8");
+  const [, folder] = home.match(/"\/assets\/(v-[0-9a-f]{10})\/style\.css"/);
+  assert.doesNotMatch(home, /"\/assets\/[\w-]+\.(css|js)"/);
+  const headers = readFileSync(join(out, "_headers"), "utf8");
+  assert.ok(headers.includes(`/assets/${folder}/*\n  Cache-Control: public, max-age=31536000, immutable`));
+  // Cloudflare refuses longer lines.
+  for (const line of headers.split("\n")) assert.ok(line.length <= 2000);
+});
+
+test("pages may reach every service in site.json", () => {
+  const headers = readFileSync(join(out, "_headers"), "utf8");
+  const connect = headers.match(/connect-src ([^;]*)/)[1];
+  const { uploaderUrl, registrationUrl, certificatesUrl } = data("site");
+  for (const address of [uploaderUrl, registrationUrl, certificatesUrl]) assert.ok(connect.includes(address));
 });

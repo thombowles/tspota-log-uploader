@@ -21,7 +21,8 @@ let env;
 
 before(async () => {
   platform = await getPlatformProxy({ configPath: fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)), persist: false });
-  env = { ...platform.env, ADMIN_PASSWORD: 'correct horse' };
+  // The tests ask for more than a visitor would, so the limits are off except where tested.
+  env = { ...platform.env, ADMIN_PASSWORD: 'correct horse', REGISTER_LIMIT: undefined, ADMIN_LIMIT: undefined };
   for (const path of ['../../uploader/migrations/', '../migrations/']) {
     const folder = new URL(path, import.meta.url);
     for (const name of fs.readdirSync(folder).sort()) {
@@ -81,6 +82,38 @@ test('a bad answer from POTA leaves the list alone', async (t) => {
   for (const failure of failures) assert.equal((await updateParks(env, failure)).kind, 'failed');
   assert.deepEqual(await uploaderParks(), ['US-3001', 'US-3002', 'US-9999']);
   assert.match(await adminHtml('/admin/parks'), /HTTP 502/);
+});
+
+test('POTA losing many parks at once is treated as a fault there', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const many = Array.from({ length: 10 }, (_, i) => [`US-31${10 + i}`, `Test ${i} State Park`]);
+  const two = [['US-3001', 'Alpha State Park'], ['US-3002', 'Beta State Park']];
+  await updateParks(env, pota(...two, ...many));
+  const outcome = await updateParks(env, pota(...two, ...many.slice(4)));
+  assert.equal(outcome.kind, 'failed');
+  assert.match(outcome.message, /missing 4 of our 12 parks/);
+  assert.equal((await uploaderParks()).length, 13);
+  // A few at a time is fine; this also puts the list back.
+  for (let left = 7; left >= 0; left -= 3) assert.equal((await updateParks(env, pota(...two, ...many.slice(0, left)))).kind, 'updated');
+  await updateParks(env, pota(...two));
+  assert.deepEqual(await uploaderParks(), ['US-3001', 'US-3002', 'US-9999']);
+});
+
+test('no park is dropped during a contest', async () => {
+  const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
+  const dates = (start, end) => env.DB.batch([['contest_start', start], ['contest_end', end]].map(([key, value]) => (
+    env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind(key, value))));
+  const before = (await env.DB.prepare('SELECT * FROM settings').all()).results;
+  await dates(day(-5), day(-3));
+  const outcome = await updateParks(env, pota(['US-3001', 'Alpha State Park'], ['US-3009', 'New State Park']));
+  assert.match(outcome.message, /^Added 1: US-3009 New State Park\..*kept until this contest's logs are in: US-3002 Beta State Park\.$/);
+  assert.deepEqual(await uploaderParks(), ['US-3001', 'US-3002', 'US-3009', 'US-9999']);
+  assert.equal((await (await call('/api/parks')).json()).length, 3);
+  await dates(day(-100), day(-98));
+  await updateParks(env, pota(['US-3001', 'Alpha State Park'], ['US-3002', 'Beta State Park']));
+  assert.deepEqual(await uploaderParks(), ['US-3001', 'US-3002', 'US-9999']);
+  await env.DB.prepare('DELETE FROM settings').run();
+  if (before.length > 0) await env.DB.batch(before.map(({ key, value }) => env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').bind(key, value)));
 });
 
 test('registrations are checked', async () => {
@@ -158,4 +191,11 @@ test('both spreadsheet tabs can be imported, twice without harm', async () => {
   assert.match(await adminHtml('/admin?year=2020'), /W5EEE/);
   assert.equal((await publicRows()).length, 2);
   assert.match(saved(await post('/admin/import', file('a,b\n1,2'))), /^Nothing imported/);
+});
+
+test('a flood of registrations from one visitor is stopped', async () => {
+  const limited = { ...env, REGISTER_LIMIT: platform.env.REGISTER_LIMIT };
+  const send = () => worker.fetch(new Request('https://registration.example/api/register', { method: 'POST', body: 'null' }), limited);
+  for (let i = 0; i < 10; i++) assert.equal((await send()).status, 400);
+  assert.equal((await send()).status, 429);
 });
