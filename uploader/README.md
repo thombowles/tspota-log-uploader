@@ -1,0 +1,246 @@
+# TSPOTA log uploader on Cloudflare Workers (experimental)
+
+A port of the TSPOTA log uploader from Google Apps Script to a Cloudflare
+Worker. It runs on Cloudflare's free plan and needs no domain of its own: a
+deployed copy is reachable at `https://tspota-log-uploader.<your-subdomain>.workers.dev`.
+
+It does the same job as the Apps Script version in `../apps-script/log-uploader/`:
+entrants fill in the form, add their ADIF logs and optional photos, and get
+their score back; the organisers get one row per station.
+
+| Apps Script version | This version |
+| --- | --- |
+| HTML Service page | Static page in `public/` |
+| `Code.gs` | `src/` (Worker) |
+| "Logs" sheet | `submissions` table in a D1 database, viewed at `/admin`, downloadable as CSV |
+| Drive folder for logs and photos | `files` / `file_data` tables in the same database |
+| "Valid TSPOTA Parks" sheet | Park list on the admin page |
+| Script Properties for contest dates | Contest dates on the admin page |
+
+## Deploying
+
+You need a free Cloudflare account and Node.js 20 or newer.
+
+```bash
+cd uploader
+```
+
+```bash
+npm install
+```
+
+```bash
+npx wrangler login
+```
+
+Create the database. The command prints a `database_id`; paste it into
+`wrangler.jsonc` in place of the row of zeros.
+
+```bash
+npx wrangler d1 create tspota-logs
+```
+
+Create the tables, then deploy. The deploy prints the site's address.
+
+```bash
+npm run db:remote
+```
+
+```bash
+npm run deploy
+```
+
+Set the password for the admin page. Until this is done `/admin` is closed.
+Anyone with the password can read entrants' email addresses, so make it long.
+
+```bash
+npx wrangler secret put ADMIN_PASSWORD
+```
+
+Then open `/admin/settings` on the deployed site (any user name, the password
+you just set) and:
+
+1. Paste the park list: one reference per line, for example column A of the
+   "Valid TSPOTA Parks" sheet.
+2. Set the contest start and end, in UTC.
+
+Until both are done, submissions are refused or score nothing.
+
+To show the form inside another site, embed it in an `<iframe>`, as with the
+Apps Script version. A custom domain can be attached later in the Cloudflare
+dashboard without changing any code.
+
+When updating a site that is already deployed, run `npm run db:remote` before
+`npm run deploy`, so the database has what the new code expects.
+
+## The admin page
+
+`/admin` has five tabs. Everything is kept per contest year, taken from the
+contest dates, and only the latest submission from each station counts.
+
+- **Entries**: the standings. "Download CSV" has the same columns, in the same
+  order, as the "Logs" sheet. Open an entry for its details, log files and
+  photos, and for "Every QSO, with why it did or did not count".
+- **Reports**: standings by class, club totals, parks, rejected QSOs, and the
+  score check. All but the score check can be downloaded as CSV.
+- **Photos**: photos to review. "Add to website" publishes one; "Take off
+  website" withdraws it.
+- **Activity**: entries, refused files, errors and score changes from the last
+  90 days, searchable by callsign.
+- **Settings**: contest dates and the park list.
+
+### Answering "why is my score wrong?" or "it would not upload"
+
+1. Look up the callsign under Activity. Refused files and errors are listed with
+   the message the entrant saw.
+2. Open the entry. "Why QSOs were rejected" gives the count for each reason.
+3. If a park was missing from the list, add it under Settings, then run
+   Reports > Score check. It lists the entries that would now score differently;
+   open each one to save its new score. Scores never change on their own.
+
+An entry can only be checked again while the contest dates are set for its year.
+
+### Photos for the website
+
+Entrants who add photos must answer "Can we use your photos to help promote
+TSPOTA?". Only photos with a yes can be approved. If a station later submits
+photos again and answers no, its earlier photos come off the website as well.
+
+Approved photos are public, and any site can read them:
+
+- `GET /photos.json` (optionally `?year=2027`) returns
+  `{"photos": [{"id", "url", "callsign", "parks", "year", "caption", "publishedAt"}]}`,
+  newest first. Browsers may keep it for 5 minutes.
+- `GET /photos/<id>` is the image. Browsers may keep it for an hour.
+
+## Trying it on your own computer
+
+No Cloudflare account is needed for this; everything runs locally. You need
+Node.js 20 or newer.
+
+```bash
+cd uploader
+```
+
+```bash
+npm install
+```
+
+Create a local database (answer yes if it asks), and choose a password for
+the local admin page:
+
+```bash
+npm run db:local
+```
+
+```bash
+echo "ADMIN_PASSWORD=test" > .dev.vars
+```
+
+```bash
+npm run dev
+```
+
+Then, in a browser:
+
+1. Open <http://localhost:8787/admin/settings> (any user name, password `test`), paste
+   the park list, and set the contest dates to cover the logs you will try.
+2. Open <http://localhost:8787/> and submit a log.
+3. Go back to `/admin` to see the entry, its stored files, and the CSV export.
+
+Local data lives in `uploader/.wrangler/`; delete that folder to start again.
+
+`npm test` runs the automated tests.
+
+| Path | What it is |
+| --- | --- |
+| `public/` | The form: `index.html`, `style.css`, `script.js` |
+| `src/index.js` | Upload and submit endpoints |
+| `src/adif.js` | ADIF reading |
+| `src/scoring.js` | Contest rules: which QSOs count, and the score |
+| `src/submissions.js` | Stored submissions, and scoring one again |
+| `src/photos.js` | Approved photos, public |
+| `src/events.js` | Activity log |
+| `src/admin/` | Admin pages |
+| `src/settings.js` | Contest dates |
+| `migrations/` | Database tables |
+| `test/` | `npm test` |
+| `tools/make-golden.mjs` | `npm run golden`: regenerates `test/fixtures/golden.json` from `../Code.gs` |
+
+### How a submission travels
+
+The form uploads each log and each photo in its own request
+(`POST /api/files`), then sends the form fields with the ids it got back
+(`POST /api/submit`). A log is read when it is uploaded, keeping only the dozen
+ADIF fields the rules use; the submit request scores those. Photos are scaled
+down in the browser (longest side 1600 px) before upload.
+
+This shape exists for the free plan's limits, mainly its CPU allowance of
+10 ms per request: no single request has to do all the work.
+
+### Tests
+
+- `test/golden.test.js` scores made-up logs and compares the result with what
+  the Apps Script version (`../apps-script/log-uploader/Code.gs`) computes for
+  the same logs. The expected values are produced by running that script, not
+  written by hand. After changing a rule in `Code.gs`, run `npm run golden` to
+  refresh them, then make `src/scoring.js` agree.
+- `test/worker.test.js` drives the real request handler against an in-memory
+  database.
+- `test/adif.test.js` and `test/scoring.test.js` cover the parser and the rules
+  the golden cases cannot express.
+
+## Free plan limits
+
+Checked against Cloudflare's documentation in December 2026; they change, so
+check again before relying on them.
+
+| Limit | Free plan | What this app uses |
+| --- | --- | --- |
+| Requests | 100,000 a day | A submission is one request per file plus one |
+| CPU per request | 10 ms | See below |
+| D1 database size | 500 MB | The 2026 contest's 77 log files total 4 MB; a scaled photo is a few hundred KB (estimate) |
+| D1 row size | 2 MB | A log file can be up to 1.5 MB, a photo about 1.1 MB after scaling |
+| D1 rows written | 100,000 a day | A handful per submission |
+
+CPU is the one to watch. Timed with Node.js on a development machine, starting
+cold each time, reading a typical log takes 1–2 ms, and the largest logs from
+the 2026 contest (about 850 QSOs, or 600 KB) take roughly 5–6 ms. This has not
+been measured on Cloudflare itself. If a log is too large for the limit the
+upload fails with a Cloudflare error; the remedies are to split the log into
+smaller files, or to move to the paid plan, which raises the limit.
+
+## Differences from the Apps Script version
+
+Scoring is meant to be identical, quirks included (see below).
+
+- A QSO with no date or time is listed under invalid QSOs as "Unknown time".
+  The Apps Script version prints the time of submission there.
+- A QSO whose date cannot be read is rejected as outside the contest period.
+- Earlier submissions from the same station are kept rather than overwritten.
+- Entrants who add photos are asked whether TSPOTA may use them.
+- At most 25 logs and 12 photos per submission; logs up to 1.5 MB each.
+- Logs are stored as text decoded as UTF-8, so a log in another encoding is
+  stored with its accented characters replaced. Scoring is not affected.
+- Photos are stored scaled down, as JPEG, not as the original file.
+- Files uploaded but never submitted are deleted after 24 hours.
+
+## Quirks carried over on purpose
+
+These are behaviours of the Apps Script version that look unintended. They are
+reproduced here so both versions give the same scores, and each is pinned by a
+case in `test/fixtures/golden.json`. To change one, change it in `Code.gs` and
+in `src/scoring.js`, then run `npm run golden`.
+
+- Park references are read as `US-` plus four digits, so a five-digit
+  reference such as `US-13588` is read as `US-1358`. A five-digit contest park
+  can therefore never be credited, as a park worked or a park activated.
+- Every QSO takes its duplicate slot (band, mode, station, park), including a
+  QSO rejected for another reason. A later, otherwise good contact with the
+  same station is then rejected as a duplicate.
+- For activators, a worked park outside the contest list is left out of the
+  parks-worked multiplier but still counts toward "worked the same station in
+  three parks" when it is not in `US-nnnn` form (for example `CA-0001`).
+- That bonus is given to every class, not only hunters.
+- Contacts on 6 m, 2 m, 1.25 m and 70 cm are accepted.
+- A QSO with no mode is valid but earns no points.

@@ -1,0 +1,16 @@
+{
+  "name": "tspota-log-uploader-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "golden": "node tools/make-golden.mjs",
+    "db:local": "wrangler d1 migrations apply tspota-logs --local",
+    "db:remote": "wrangler d1 migrations apply tspota-logs --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

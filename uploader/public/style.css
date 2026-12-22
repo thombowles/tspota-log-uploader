@@ -1,0 +1,361 @@
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  background-color: #ffffff;  /* Changed from #f5f5f5 to white */
+}
+
+h1 {
+  text-align: center;
+  color: #8B4513;  /* Brown color matching logo */
+  margin: 0 0 30px 0;
+  padding: 20px 0;
+  font-size: 2.5em;
+  border-bottom: 2px solid #8B4513;
+}
+
+@media screen and (max-width: 768px) {
+  h1 {
+    font-size: 2em;
+    padding: 15px 0;
+    margin: 0 0 20px 0;
+  }
+}
+
+/* Form Elements */
+label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+  color: #333;
+}
+
+input[type="text"],
+input[type="email"],
+select,
+textarea {
+  width: 100%;
+  padding: 8px 12px;
+  margin-bottom: 15px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 16px;
+  background-color: white;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  padding-right: 32px;
+}
+
+input:invalid {
+  border: 1px solid #dc3545;
+}
+
+input:valid {
+  border: 1px solid #28a745;
+}
+
+/* Drop Zone Styles - Modified but keeping functionality */
+.drop-zone {
+  border: 2px dashed #ccc;
+  border-radius: 4px;
+  padding: 20px;
+  text-align: center;
+  background: white;
+  cursor: pointer;
+  transition: border .3s ease-in-out;
+  margin-bottom: 15px;
+}
+
+.drop-zone.dragover {
+  border-color: #4CAF50;
+  background: #e8f5e9;
+}
+
+.drop-zone p {
+  margin: 5px 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.selected-files {
+  margin-top: 10px;
+}
+
+.selected-files ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.selected-files li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f8f9fa;
+  margin: 5px 0;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.selected-files button {
+  background: none;
+  border: none;
+  color: #dc3545;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+
+/* add section to encompas the photo and activation report area */
+  .bonus-section {
+    border: 2px solid #cccccc;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+
+  .bonus-header {
+    margin-bottom: 15px;
+    text-align: center;
+  }
+
+  .bonus-header h3 {
+    color: #444444;
+    margin: 0 0 8px 0;
+    font-size: 1.2em;
+  }
+
+  .bonus-explanation {
+    color: #666;
+    margin: 0;
+    font-size: 0.9em;
+    font-style: italic;
+  }
+
+  /* Add some spacing between the photo and report sections */
+  #photoDiv, #activationReportDiv {
+    margin-bottom: 15px;
+  }
+
+  /* Make the last element not have a margin to avoid extra space */
+  #activationReportDiv {
+    margin-bottom: 0;
+  }
+
+/* Photo Upload Styles */
+.photo-thumbnail {
+  max-width: 100px;
+  max-height: 100px;
+  margin-right: 10px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.selected-photos {
+  margin-top: 10px;
+}
+
+.selected-photos ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.selected-photos li {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f8f9fa;
+  margin: 5px 0;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.selected-photos li span {
+  margin: 0 10px;
+  flex-grow: 1;
+  word-break: break-all;
+}
+
+.selected-photos button {
+  background: none;
+  border: none;
+  color: #dc3545;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.selected-photos button:hover {
+  color: #bd2130;
+}
+
+/* Responsive adjustments for photo upload */
+@media screen and (max-width: 768px) {
+  .photo-thumbnail {
+    max-width: 60px;
+    max-height: 60px;
+  }
+  
+  .selected-photos li {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+
+/* Activation Report styles */
+
+.field-description {
+  color: #666;
+  font-size: 14px;
+  margin: -5px 0 8px 0;
+  font-style: italic;
+}
+
+.textarea-container {
+  position: relative;
+  margin-bottom: 15px;
+}
+
+.char-count {
+  position: absolute;
+  bottom: -20px;
+  right: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+/* Submit Button */
+button[type="submit"] {
+  width: 100%;
+  padding: 12px 20px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  margin-top: 10px;
+}
+
+button[type="submit"]:hover {
+  background-color: #45a049;
+}
+
+/* Output Styles */
+.output-container {
+  margin: 20px 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.copy-button {
+  padding: 12px 20px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+  margin-bottom: 15px;
+  align-self: flex-end;
+  width: auto;
+  min-width: 200px;
+  text-align: center;
+}
+
+.score-output {
+  width: 100%;
+  padding: 15px;
+  font-family: 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  background-color: white;
+  resize: none;
+  overflow-y: hidden;
+}
+
+/* Mobile Responsiveness */
+@media screen and (max-width: 768px) {
+  body {
+    padding: 15px;
+  }
+  
+  .copy-button {
+    width: 100%;
+    font-size: 16px;
+  }
+  
+  .score-output {
+    font-size: 14px;
+    padding: 12px;
+  }
+}
+
+/* Additions for the Worker version */
+[hidden] {
+  display: none !important;
+}
+
+.success-message {
+  margin: 15px 0;
+  padding: 10px 15px;
+  background: #e8f5e9;
+  border: 1px solid #a5d6a7;
+  border-radius: 4px;
+  color: #1b5e20;
+}
+
+.error-message {
+  margin: 15px 0;
+  padding: 10px 15px;
+  background: #fdecea;
+  border: 1px solid #f5c6cb;
+  border-radius: 4px;
+  color: #8a1c1c;
+}
+
+.consent {
+  margin: 15px 0;
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.consent legend {
+  padding: 0 5px;
+  font-weight: 500;
+  color: #333;
+}
+
+.consent .field-description {
+  margin-top: 0;
+}
+
+.consent label {
+  padding: 8px 0;
+  margin: 0;
+  font-weight: normal;
+  cursor: pointer;
+}
