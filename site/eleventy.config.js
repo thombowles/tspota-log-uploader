@@ -1,5 +1,5 @@
 import { IdAttributePlugin } from "@11ty/eleventy";
-import { central, contestDates } from "./lib/dates.js";
+import { central, contestDates, logDeadlineUtc } from "./lib/dates.js";
 
 export default function (config) {
   config.addPlugin(IdAttributePlugin);
@@ -24,6 +24,7 @@ export default function (config) {
   }
 
   config.addFilter("contestDates", contestDates);
+  config.addFilter("logDeadlineUtc", logDeadlineUtc);
   config.addFilter("centralDate", central);
   config.addFilter("number", (n) => n.toLocaleString("en-US"));
 

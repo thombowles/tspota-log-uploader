@@ -6,6 +6,28 @@ menuButton.addEventListener("click", () => {
 
 document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
 
+// The home page's contest box: how long to go, and what to do next.
+const phases = document.querySelector("[data-phases]");
+if (phases) {
+  const now = Date.now();
+  const time = (name) => Date.parse(phases.dataset[name]);
+  let phase = "after";
+  if (now < time("start")) phase = "before";
+  else if (now < time("end")) phase = "during";
+  else if (now < time("deadline")) phase = "logs";
+  for (const box of phases.querySelectorAll("[data-phase]")) box.hidden = box.dataset.phase !== phase;
+  const days = (until) => {
+    const left = Math.floor((time(until) - now) / 86_400_000);
+    return left === 0 ? "Less than a day" : `${left} ${left === 1 ? "day" : "days"}`;
+  };
+  phases.querySelector("[data-countdown]").textContent = {
+    before: `${days("start")} to go`,
+    during: "On the air now",
+    logs: `${days("deadline")} left to send your log`,
+    after: "",
+  }[phase];
+}
+
 const carousel = document.querySelector(".carousel");
 if (carousel) {
   const list = carousel.querySelector("ul");

@@ -30,3 +30,8 @@ export const contestDates = (contest) => ({
   start: moment(contest.startUtc),
   end: moment(contest.endUtc),
 });
+
+// The end of the log deadline day in Texas, as UTC. The deadline is written as
+// people read it ("April 30"), and Texas is on daylight time then.
+export const logDeadlineUtc = (contest) =>
+  new Date(`${contest.logDeadline}, ${contest.year} 23:59:59 GMT-0500`).toISOString();

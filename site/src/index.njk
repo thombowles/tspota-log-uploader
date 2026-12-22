@@ -9,16 +9,30 @@ plain: true
   <p>Amateur Radio Meets Texas Wild</p>
 </div>
 
-<section class="band">
+{# What to do next depends on the date. assets/site.js shows the right one; without it, "before" stays. #}
+<section class="band" data-phases data-start="{{ contest.startUtc }}" data-end="{{ contest.endUtc }}" data-deadline="{{ contest | logDeadlineUtc }}">
   <div class="wrap split">
     <div>
-      <h2>{{ contest.year }} Contest Period</h2>
+      <h2>{{ contest.year }} Contest Period <span class="countdown" data-countdown></span></h2>
       <p><strong>Start</strong>: {{ dates.start.date }} @ {{ dates.start.time }} ({{ dates.start.utc }})</p>
       <p><strong>End</strong>: {{ dates.end.date }} @ {{ dates.end.time }} ({{ dates.end.utc }})</p>
+      <p><strong>Logs due</strong>: {{ contest.logDeadline }}</p>
     </div>
-    <div class="buttons">
+    <div class="buttons" data-phase="before">
       <a class="button" href="/register/">Register for {{ contest.year }}</a>
-      <a class="button" href="/about/">Learn More</a>
+      <a class="button secondary" href="/scheduled-activations/">See who's activating</a>
+    </div>
+    <div class="buttons" data-phase="during" hidden>
+      <a class="button" href="/scheduled-activations/">See who's activating</a>
+      <a class="button secondary" href="/rules/#modes-bands-and-exchange">Bands and exchange</a>
+    </div>
+    <div class="buttons" data-phase="logs" hidden>
+      <a class="button" href="/log-upload/">Upload your log</a>
+      <a class="button secondary" href="/faq/">Log help</a>
+    </div>
+    <div class="buttons" data-phase="after" hidden>
+      <a class="button" href="/scores/">See the scores</a>
+      <a class="button secondary" href="/scores/certificate-download/">Get your certificate</a>
     </div>
   </div>
 </section>
@@ -26,6 +40,31 @@ plain: true
 <section class="wrap centered">
   <h2>What is TSPOTA?</h2>
   <p>Texas State Parks On The Air merges POTA-style park activations with Field Day operations. Every April, operators set up in state parks across Texas to practice field skills and make contacts. Join us for this exciting event that celebrates amateur radio in the great Texas outdoors!</p>
+  <p>The goal of this event is to get amateur radio operators using field day equipment and practicing operating techniques while enjoying the Texas outdoors!</p>
+</section>
+
+<section class="wrap">
+  <h2 class="centered">Two ways to take part</h2>
+  <div class="ways">
+    <div>
+      <h3>Activate a park</h3>
+      <p>Set up your station in a Texas state park and call CQ.</p>
+      <ol>
+        <li>Pick a park from the <a href="/park-directory/">park directory</a>.</li>
+        <li><a href="/register/">Register</a>, so hunters know where to find you.</li>
+        <li>Operate, then <a href="/log-upload/">upload your log</a>.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Hunt from anywhere</h3>
+      <p>Work the parks from home, or wherever you are. No registration needed.</p>
+      <ol>
+        <li>See <a href="/scheduled-activations/">who will be on the air</a>.</li>
+        <li>Work as many parks as you can, and log each park number.</li>
+        <li><a href="/log-upload/">Upload your log</a>.</li>
+      </ol>
+    </div>
+  </div>
 </section>
 
 {% if carousel.length %}
@@ -42,9 +81,5 @@ plain: true
   </div>
 </section>
 {% endif %}
-
-<section class="wrap centered">
-  <h2>The goal of this event is to get amateur radio operators using field day equipment and practicing operating techniques while enjoying the Texas outdoors!</h2>
-</section>
 
 <section class="band dark centered"><h2>We look forward to hearing you on the air!</h2></section>

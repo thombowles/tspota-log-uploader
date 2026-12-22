@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page.url == "/" %}{{ site.title }} (TSPOTA){% else %}{{ title }} | {{ site.name }}{% endif %}</title>
   <meta name="description" content="{{ description or site.description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.name }}">
+  <meta property="og:title" content="{{ title or site.title }}">
+  <meta property="og:description" content="{{ description or site.description }}">
+  <meta property="og:url" content="{{ site.url }}{{ page.url }}">
+  <meta property="og:image" content="{{ site.url }}/assets/img/certificate-logo.png">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/assets/img/logo-small.png">
   <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
   <header class="site-header">
-    <a class="brand" href="/">{{ site.name }}</a>
+    <a class="brand" href="/"><img src="/assets/img/logo-small.png" alt="" width="36" height="40"><span>{{ site.name }}</span></a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" aria-label="Main">
       <ul>
@@ -27,8 +34,7 @@
 
   <main id="main">
     {%- if not plain %}
-    <div class="page-title">
-      <img src="/assets/img/logo-small.png" alt="" width="132" height="147">
+    <div class="page-title {{ pageClass }}">
       <h1>{{ title }}</h1>
       {%- if subtitle %}<p>{{ subtitle }}</p>{% endif %}
     </div>
@@ -43,7 +49,6 @@
         <li><a href="mailto:{{ site.contactEmail }}">{{ site.contactEmail }}</a></li>
         <li><a href="{{ site.qrzUrl }}">K5LRK</a></li>
         <li><a href="{{ site.clubUrl }}">Lake Area Amateur Radio Klub</a></li>
-        <li><a href="{{ site.clubUrl }}">Webmaster</a></li>
       </ul>
     </div>
     <div>
@@ -53,6 +58,7 @@
         <li><a href="/rules/">Contest Rules</a></li>
         <li><a href="/park-directory/">Park Directory</a></li>
         <li><a href="/log-upload/">Log Upload</a></li>
+        <li><a href="/scores/certificate-download/">Certificates</a></li>
         <li><a href="{{ site.parkMapUrl }}">Texas State Park Map</a></li>
       </ul>
     </div>

@@ -38,7 +38,11 @@ function show(columns, rows, total) {
   }
   for (const row of rows) {
     const line = document.createElement('tr');
-    line.append(...row.map((text) => cell('td', text)));
+    line.append(...row.map((text, i) => {
+      const td = cell('td', text);
+      td.dataset.label = columns[i]; // Shown on phones, where each row is a card.
+      return td;
+    }));
     body.append(line);
   }
   status.textContent = total;

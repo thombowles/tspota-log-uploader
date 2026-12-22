@@ -2,13 +2,25 @@
 layout: text.njk
 title: Help and FAQ
 ---
-## What file types are supported for TSPOTA log submission?
+<nav class="contents" aria-label="On this page">
+
+- [File types](#file-types)
+- [Required fields](#required-fields)
+- [N1MM+](#n1mm)
+- [WSJT-X](#wsjtx)
+- [ACLog](#aclog)
+- [HAMRS](#hamrs)
+- [Ham2k PoLo](#polo)
+
+</nav>
+
+<h2 id="file-types">What file types are supported for TSPOTA log submission?</h2>
 
 ADI/ADIF files are supported for TSPOTA log submission. No other file types are supported at this time.
 
 <h2 id="required-fields">What fields are required in my ADI/ADIF file?</h2>
 
-In addition to the standard QSO fields (qso_date, time_on, call, freq, mode, station_callsign) the following fields below are required. All POTA loggers will add these fields, so if you are already using an app like HAMRS, ACLog, or PoLo you're all set.
+In addition to the standard QSO fields (qso_date, time_on, call, freq, mode, station_callsign) the following fields below are required. All POTA loggers will add these fields, so if you are already using an app like HAMRS, ACLog, or PoLo you're all set. Make sure the "US-" prefix is present for all park reference numbers; "US-3051" is valid, "3051" is not.
 
 - **my_sig_info** is required **for every activator QSO**. This field indicates the activated park identifier.
 - **sig_info** is required **for every hunter QSO** and **for every activator Park to Park** QSO. This field indicates the park that was worked.
@@ -54,11 +66,11 @@ For those that prefer a contest logger, we have a set of N1MM+ User Defined Cont
 1. During the contest, use the comment field in the WSJTX log prompt to log the park number that you worked (in US-XXXX format)
 1. After the contest, upload your log using the [Log Upload](/log-upload/) page.
 
-## Using N3FJP ACLog logger for TSPOTA
+<h2 id="aclog">Using N3FJP ACLog logger for TSPOTA</h2>
 
 Check out the excellent instructions on the POTA website for how to [configure ACLog for POTA](https://docs.pota.app/docs/activator_reference/n3fjp_guide.html).
 
-## Using HAMRS logger for TSPOTA
+<h2 id="hamrs">Using HAMRS logger for TSPOTA</h2>
 
 1. Select "**New Logbook**"
 1. Give the Log a **name**, (like "KE5CW@US-3051")
@@ -71,7 +83,7 @@ Check out the excellent instructions on the POTA website for how to [configure A
 
 <img class="figure" src="/assets/img/hamrs.png" width="930" height="1019" loading="lazy" alt="HAMRS log for KE5CW@US-3051 with the My Park and My Callsign fields filled in">
 
-## Using Ham2k Portable Logger (PoLo) for TSPOTA
+<h2 id="polo">Using Ham2k Portable Logger (PoLo) for TSPOTA</h2>
 
 1. Tap **New Operation** > **Add Activity** > **Parks On The Air**
     - **For Activators:** Search for the park by name or reference, then tap the park name to add to the log. A separate log will need to be recorded for each park you activate, since PoLo doesn't support switching parks in the middle of the log.

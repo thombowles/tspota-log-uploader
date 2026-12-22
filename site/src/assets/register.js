@@ -1,3 +1,5 @@
+import { clearFieldError, fieldError } from './form-errors.js';
+
 const $ = (id) => document.getElementById(id);
 const form = $('registration');
 const api = form.dataset.api; // The registration Worker.
@@ -124,25 +126,23 @@ function numberLocations() {
   });
 }
 
-function showError(text, field) {
+function showError(text) {
   message.textContent = text;
   message.hidden = false;
-  field?.setAttribute('aria-invalid', 'true');
-  field?.focus();
 }
 
 // The form's contents, or null after pointing at the first problem.
 function readForm() {
   message.hidden = true;
-  for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+  clearFieldError(form);
   const fail = (text, field) => {
-    showError(text, field);
+    fieldError(field, text);
     return null;
   };
   const checked = (parent) => [...parent.querySelectorAll('input[type=checkbox]:checked')].map((box) => box.value);
 
   const callsign = $('callsign').value.toUpperCase().replace(/\s/g, '');
-  if (!/^[A-Z0-9/]{3,15}$/.test(callsign)) return fail('Please enter a valid call sign.', $('callsign'));
+  if (!/^[A-Z0-9/]{3,15}$/.test(callsign)) return fail('Please enter a valid callsign, for example W5ABC.', $('callsign'));
   if (!$('name').value.trim()) return fail('Please enter your name.', $('name'));
   if (!$('email').value || !$('email').validity.valid) return fail('Please enter a valid email address.', $('email'));
   if (!$('operatingClass').value) return fail('Please select an operating class.', $('operatingClass'));
@@ -181,13 +181,14 @@ form.addEventListener('submit', async (event) => {
     });
     const result = await response.json();
     if (!result.success) throw new Error(result.message);
-    $('done-text').textContent = `${data.callsign} is registered for TSPOTA ${result.year}. To change anything, submit the form again with the same call sign.`;
+    $('done-text').textContent = `${data.callsign} is registered for TSPOTA ${result.year}. To change anything, submit the form again with the same callsign.`;
     form.hidden = true;
     $('done').hidden = false;
     $('done').focus();
   } catch (error) {
     // A TypeError or SyntaxError means no usable answer came back.
     showError(error.constructor === Error ? error.message : 'The registration could not be sent. Please check your connection and try again.');
+    message.focus();
   }
   button.disabled = false;
   button.textContent = 'Submit registration';

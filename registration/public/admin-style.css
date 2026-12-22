@@ -12,6 +12,7 @@ th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vert
 td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .details th { width: 12rem; }
 .scroll { overflow-x: auto; }
+summary { cursor: pointer; }
 textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, Consolas, monospace; }
 input[type=text] { font: inherit; padding: 4px 6px; }
 button { font: inherit; padding: 8px 12px; cursor: pointer; }

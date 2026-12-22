@@ -1,7 +1,8 @@
 {
-  "name": "TX State Parks on The Air",
+  "name": "Texas State Parks on the Air",
   "title": "Texas State Parks on the Air",
   "description": "Texas State Parks On The Air (TSPOTA) is an April amateur radio contest held in state parks across Texas.",
+  "url": "https://tspota-site.bowles-thomas.workers.dev",
   "contactEmail": "k5lrk.tx@gmail.com",
   "qslEmail": "QSL2K5LRK@GMAIL.COM",
   "qslAddress": ["529 Kenilworth Ave", "Oak Point, TX 75068"],

@@ -87,10 +87,10 @@ async function adminPage(env, url) {
 ${saved ? `<p class="notice" role="status">${escapeHtml(saved)}</p>` : ''}
 <p class="note">Open a year once its scores are final. Places are worked out from the scores at the time of each download,
   so a score changed in the uploader also changes certificates downloaded after that.</p>
-<table>
-<thead><tr><th>Year</th><th>Stations</th><th>Results from</th><th>Certificates open</th><th></th></tr></thead>
+<div class="scroll" tabindex="0" role="region" aria-label="Years"><table>
+<thead><tr><th>Year</th><th>Stations</th><th>Results from</th><th>Certificates open</th><th>Change</th></tr></thead>
 <tbody>${rows.join('\n') || '<tr><td colspan="5">No results yet.</td></tr>'}</tbody>
-</table>
+</table></div>
 <h2>Import past results</h2>
 <form method="post" action="/admin/import" enctype="multipart/form-data">
   <p class="note">A CSV of the Archive tab of the “TSPOTA Log Submissions” spreadsheet. Each year in it, from 2025 on,
