@@ -17,6 +17,6 @@
     "logUpload": "https://script.google.com/macros/s/AKfycbyeutcSewsWcOpZClaivLRf-rq0QLAsx-Lni1hTm6iJ-rzey4CW2LtWi-rV48pAxKjxRA/exec",
     "certificates": "https://script.google.com/macros/s/AKfycbzppS8Kujm8wYqOM44h2eCelcmn8l6dKdFKOH3BRiBxeMuMHPtviv81wcMz1F7MhGs0gg/exec"
   },
-  "registrationUrl": "",
-  "certificatesUrl": ""
+  "registrationUrl": "https://tspota-registration.bowles-thomas.workers.dev",
+  "certificatesUrl": "https://tspota-certificates.bowles-thomas.workers.dev"
 }

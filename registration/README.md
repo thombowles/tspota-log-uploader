@@ -14,11 +14,17 @@ It runs on Cloudflare's free plan and needs no domain of its own.
 
 ## Deploying
 
+**Already set up on Tom's Cloudflare account** as the Worker `tspota-registration`
+(database `tspota-logs`, shared with the log uploader). A change that adds a file to
+`migrations/` needs `npm run db:remote` run first. The steps below are for
+setting it up on another account.
+
 **Deploy the [log uploader](../uploader/README.md) first.** This Worker uses the
 same database: it reads the contest dates and keeps the uploader's park list up
 to date.
 
-1. Copy the `database_id` from `../uploader/wrangler.jsonc` into `wrangler.jsonc`.
+1. Copy the `database_id` from `../uploader/wrangler.jsonc` into `wrangler.jsonc`, in
+   place of the id there.
 2. Install, create this Worker's tables, deploy, and choose an admin password.
    Anyone with the password can read registrants' email addresses.
 
