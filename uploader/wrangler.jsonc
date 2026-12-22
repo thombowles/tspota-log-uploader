@@ -14,8 +14,7 @@
     {
       "binding": "DB",
       "database_name": "tspota-logs",
-      // Replace with the id printed by `npx wrangler d1 create tspota-logs`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "70350c9a-ff1f-4ed2-8e15-026e380293c5",
       "migrations_dir": "migrations"
     }
   ],
