@@ -20,7 +20,9 @@ ${ready ? '' : '<p class="notice">Google sign-in is not set up yet, so the passw
 <h2>Who can sign in with Google (${admins.length})</h2>
 <form method="post" action="/admin/admins">
   <p class="note">One email address per line: the one each person uses for their Google account.
+    Gmail addresses are safest: Google cannot tell when an address elsewhere passes to someone new.
     Everyone here can use the whole admin site, including this page. Someone you take off is signed out at once.</p>
+  <input type="hidden" name="before" value="${escapeHtml(admins.join(' '))}">
   <textarea name="emails" rows="8" spellcheck="false" autocapitalize="off" aria-label="Email addresses of admins">${escapeHtml(admins.join('\n'))}</textarea>
   <p><button type="submit">Save admins</button></p>
 </form>
@@ -49,6 +51,8 @@ export async function saveAdmins(env, form) {
   }
 
   const before = await listAdmins(env);
+  // An old copy of the page would bring back someone removed since.
+  if (form.get('before') !== before.join(' ')) return back('Not saved: the list changed after you opened the page. This is the list now.');
   const added = emails.filter((email) => !before.includes(email));
   const removed = before.filter((email) => !emails.includes(email));
   if (added.length + removed.length === 0) return back('Nothing changed.');

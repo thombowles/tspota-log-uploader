@@ -43,6 +43,11 @@ const visit = (path, headers = {}, init = {}) => worker.fetch(new Request(ORIGIN
 const basic = (password) => ({ authorization: `Basic ${Buffer.from(`admin:${password}`).toString('base64')}` });
 const cookieFrom = (response, name) => response.headers.getSetCookie().find((c) => c.startsWith(`${name}=`) && !c.startsWith(`${name}=;`))?.split(';')[0];
 const post = (path, cookie, fields = {}, origin = ORIGIN) => visit(path, { cookie, origin }, { method: 'POST', body: new URLSearchParams(fields) });
+function sendPassword(fields, origin = ORIGIN) {
+  const body = new URLSearchParams(fields).toString();
+  const headers = { origin, 'content-type': 'application/x-www-form-urlencoded', 'content-length': String(body.length) };
+  return visit('/admin/signin/password', headers, { method: 'POST', body });
+}
 const events = async () => (await env.DB.prepare('SELECT kind, message FROM events ORDER BY id').all()).results;
 
 // Goes to Google and comes back. Resolves to the answer to the return address.
@@ -178,12 +183,14 @@ test('someone taken off the list is out at once, and a new client secret ends ev
 
 test('the list of admins is changed on its page', async () => {
   const cookie = await signedIn();
-  const save = async (emails) => decodeURIComponent((await post('/admin/admins', cookie, { emails })).headers.get('location'));
+  const save = async (emails, before = 'ann@example.com bob@example.com') => (
+    decodeURIComponent((await post('/admin/admins', cookie, { emails, before })).headers.get('location')));
   assert.match(await save('ann@example.com nonsense'), /Not saved: these are not email addresses: nonsense/);
   assert.match(await save('bob@example.com'), /you cannot take yourself off/);
   assert.match(await save(''), /you cannot take yourself off/);
   assert.match(await save('Ann@example.com\nbob@example.com'), /Nothing changed/);
   assert.match(await save('ann@example.com, Cat@Example.com'), /Admins saved/);
+  assert.match(await save('ann@example.com, bob@example.com'), /the list changed after you opened the page/);
   assert.equal((await events()).at(-1).message, 'ann@example.com added cat@example.com; removed bob@example.com');
   assert.match(await (await visit('/admin/admins', { cookie })).text(), /ann@example\.com\ncat@example\.com/);
 });
@@ -196,20 +203,37 @@ test('forms from another site are refused, signing out too', async () => {
   assert.match(out.headers.getSetCookie()[0], /^__Host-tspota-admin=; .*Max-Age=0/);
 });
 
-test('the password still works beside Google, on its own address, until it is removed', async () => {
+test('the password still works beside Google, on its own page, until it is removed', async () => {
+  // Never through the browser's own prompt, which would outlive signing out.
+  for (const path of ['/admin', '/admin/signin/password']) {
+    const response = await visit(path, basic('secret'));
+    assert.equal(response.headers.get('www-authenticate'), null);
+    assert.equal(cookieFrom(response, '__Host-tspota-admin'), undefined);
+  }
   assert.equal((await visit('/admin', basic('secret'))).status, 401);
-  assert.equal((await visit('/admin/signin/password')).headers.get('www-authenticate').slice(0, 5), 'Basic');
-  assert.equal((await visit('/admin/signin/password', basic('wrong'))).status, 401);
-  const response = await visit('/admin/signin/password?to=/admin/photos', basic('secret'));
+
+  const send = (password, origin) => sendPassword({ password, to: '/admin/photos' }, origin);
+  assert.equal((await send('wrong')).status, 403);
+  assert.equal((await send('')).status, 403);
+  assert.equal((await send('secret', 'https://evil.example')).status, 403);
+  assert.equal((await send('x'.repeat(9000))).status, 413);
+  assert.equal((await sendPassword({ password: 'secret', to: 'https://evil.example/admin' })).headers.get('location'), '/admin');
+  const response = await send('secret');
   assert.equal(response.headers.get('location'), '/admin/photos');
   const cookie = cookieFrom(response, '__Host-tspota-admin');
   assert.match(await (await visit('/admin/activity', { cookie })).text(), /Signed in with the password/);
 
+  const costs = [];
+  env.ADMIN_LIMIT = { limit: async ({ delta }) => { costs.push(delta); return { success: false }; } };
+  assert.equal((await send('wrong')).status, 429);
+  assert.equal((await send('secret')).status, 429);
+  assert.deepEqual(costs, [60, 1]);
+  delete env.ADMIN_LIMIT;
+
   delete env.ADMIN_PASSWORD;
   assert.equal((await visit('/admin/activity', { cookie })).status, 401);
-  const closed = await visit('/admin/signin/password', basic('secret'));
-  assert.equal(closed.status, 401);
-  assert.equal(closed.headers.get('www-authenticate'), null);
+  assert.equal(cookieFrom(await send('secret'), '__Host-tspota-admin'), undefined);
+  assert.equal(cookieFrom(await send(''), '__Host-tspota-admin'), undefined);
   assert.doesNotMatch(await (await visit('/admin/signin')).text(), /password/);
   assert.equal((await visit('/admin/activity', { cookie: await signedIn() })).status, 200);
 });
@@ -227,4 +251,13 @@ test('failed Google sign-ins count like wrong passwords', async () => {
   assert.equal((await throughGoogle()).status, 429);
   assert.equal((await visit('/admin/signin/done')).status, 429);
   assert.deepEqual(costs, [60, 60]);
+  assert.deepEqual(await events(), []); // over the limit, nothing is written
+});
+
+test('a change to the list is recorded even when other events have used up the hour', async () => {
+  await env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+    INSERT INTO events (at, kind, message) SELECT ?, 'upload-failed', 'x' FROM n`).bind(new Date().toISOString()).run();
+  const cookie = await signedIn();
+  await post('/admin/admins', cookie, { emails: 'ann@example.com', before: 'ann@example.com bob@example.com' });
+  assert.equal((await events()).at(-1).message, 'ann@example.com removed bob@example.com');
 });

@@ -130,6 +130,8 @@ Admins page, not here. It is free and needs no other service. Setting it up:
 
 1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview),
    choose or create a project and select **Get started**. The audience is **External**.
+   Its publishing status can stay **Testing**: Google's list of test users does not
+   apply to an app that asks only for the email address.
 2. Under **Clients**, create a client of type **Web application**. Its authorized
    redirect URI is this Worker's address followed by `/admin/signin/done`; the
    Admins page shows it in full. Google shows the client secret only this once.
@@ -144,6 +146,7 @@ Google sign-in ever breaks.
 
 - A Google sign-in lasts 7 days, one with the password 12 hours. Someone taken off
   the list is out at once. A new client secret signs everybody out.
+- Restoring a backup also restores the list of admins of that day: check it afterwards.
 - If this Worker gets another address, add that address's redirect URI to the client.
 - Google deletes clients nobody has used for six months, after an email 30 days
   before. Signing in counts as use. A deleted one can be restored for 30 days.
