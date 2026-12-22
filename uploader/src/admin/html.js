@@ -2,6 +2,7 @@
 
 import { contestWindow } from '../settings.js';
 import { getAlerts } from './alerts.js';
+import { googleReady } from './signin.js';
 
 // [heading, [id, address, label, keeps the year]]
 const MENU = [
@@ -18,6 +19,7 @@ const MENU = [
   ['Support', [['activity', '/admin/activity', 'Activity']]],
   ['Setup', [
     ['settings', '/admin/settings', 'Dates and parks'],
+    ['admins', '/admin/admins', 'Admins'],
     ['backups', '/admin/backups', 'Backups'],
   ]],
 ];
@@ -58,21 +60,10 @@ function menu(tab, url, counts) {
 export async function page(env, title, tab, url, body, { alerts } = {}) {
   const { counts } = alerts || await getAlerts(env);
   const saved = url.searchParams.get('saved');
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>${escapeHtml(title)} – TSPOTA admin</title>
-<link rel="icon" href="/admin-logo.png">
-<link rel="stylesheet" href="/admin-style.css">
-<script src="/admin.js" defer></script>
-</head>
-<body>
+  return htmlDocument(title, `<body>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
-<a class="brand" href="/admin"><img src="/admin-logo.png" alt="" width="395" height="442"> TSPOTA admin</a>
+${BRAND}
 <form class="find" role="search" action="/admin/find"><input type="search" name="q" placeholder="Find a callsign, name or email" aria-label="Find a callsign, name or email"
   value="${tab === '' ? escapeHtml(url.searchParams.get('q')) : ''}" required autocapitalize="off" spellcheck="false"><button type="submit">Find</button></form>
 </header>
@@ -83,10 +74,43 @@ ${menu(tab, url, counts)}
 <h1>${escapeHtml(title)}</h1>
 ${saved ? `<p class="notice" role="status">${escapeHtml(saved)}</p>` : ''}
 ${body}
+${googleReady(env) ? `<form method="post" action="/admin/signout" class="signed-in"><span>Signed in ${env.admin.email ? `as ${escapeHtml(env.admin.email)}` : 'with the password'}</span>
+  <button type="submit" class="secondary">Sign out</button></form>` : ''}
 </main>
-</body>
+<script src="/admin.js" defer></script>
+</body>`);
+}
+
+// A page for someone who is not signed in: no menu, no search.
+export function barePage(title, body, status) {
+  return htmlDocument(title, `<body class="bare">
+<header>
+${BRAND}
+</header>
+<main id="main">
+<h1>${escapeHtml(title)}</h1>
+${body}
+</main>
+</body>`, status);
+}
+
+const BRAND = '<a class="brand" href="/admin"><img src="/admin-logo.png" alt="" width="395" height="442"> TSPOTA admin</a>';
+
+function htmlDocument(title, body, status = 200) {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${escapeHtml(title)} – TSPOTA admin</title>
+<link rel="icon" href="/admin-logo.png">
+<link rel="stylesheet" href="/admin-style.css">
+</head>
+${body}
 </html>`;
   return new Response(html, {
+    status,
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',

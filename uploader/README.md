@@ -83,6 +83,8 @@ you just set) and:
 
 Until both are done, submissions are refused or score nothing.
 
+To let admins sign in with Google, see [Signing in](#signing-in).
+
 The form is the Log Upload page of the website in [`../site/`](../site/README.md),
 which finds this Worker through `uploaderUrl` in `site/src/_data/site.json`.
 Opening this Worker's own address leads there; if the website's address changes,
@@ -118,7 +120,35 @@ submission from each station counts.
 - **Activity**: entries, refused files, errors and score changes from the last
   90 days, and logs uploaded but never submitted, searchable by callsign.
 - **Dates and parks**: contest dates, the park list, and its weekly update from POTA.
+- **Admins**: who can sign in with Google.
 - **Backups**: the nightly copies, to download.
+
+### Signing in
+
+Admins sign in with Google, once it is set up; people are added and removed on the
+Admins page, not here. It is free and needs no other service. Setting it up:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/overview),
+   choose or create a project and select **Get started**. The audience is **External**.
+2. Under **Clients**, create a client of type **Web application**. Its authorized
+   redirect URI is this Worker's address followed by `/admin/signin/done`; the
+   Admins page shows it in full. Google shows the client secret only this once.
+3. In Cloudflare, add the client ID and client secret to this Worker as secrets
+   named `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. From then on the admin
+   pages ask for Google.
+4. Before or after, list the admins' addresses on the Admins page.
+
+`ADMIN_PASSWORD` keeps working beside it, through a link on the sign-in page.
+Delete the secret to switch the password off; add it again to get back in if
+Google sign-in ever breaks.
+
+- A Google sign-in lasts 7 days, one with the password 12 hours. Someone taken off
+  the list is out at once. A new client secret signs everybody out.
+- If this Worker gets another address, add that address's redirect URI to the client.
+- Google deletes clients nobody has used for six months, after an email 30 days
+  before. Signing in counts as use. A deleted one can be restored for 30 days.
+- The Google client secret and the password are Worker secrets: never put them in
+  the repository or the settings table.
 
 ### Answering "why is my score wrong?" or "it would not upload"
 
@@ -213,7 +243,7 @@ the repository; delete that folder to start again.
 | `src/submissions.js` | Stored submissions, and scoring one again |
 | `src/photos.js` | Approved photos, public |
 | `src/events.js` | Activity log |
-| `src/admin/` | Admin pages |
+| `src/admin/` | Admin pages; `signin.js` decides who gets in |
 | `src/settings.js` | Contest dates |
 | `migrations/` | Database tables |
 | `src/backup.js` | Nightly backups |
@@ -243,6 +273,7 @@ This shape exists for the free plan's limits, mainly its CPU allowance of
   refresh them, then make `src/scoring.js` agree.
 - `test/worker.test.js` drives the real request handler against an in-memory
   database.
+- `test/signin.test.js` signs in with Google, the test playing Google's part.
 - `test/backup.test.js` backs up a database, empties it, restores it and compares.
 - `test/adif.test.js` and `test/scoring.test.js` cover the parser and the rules
   the golden cases cannot express.
@@ -280,6 +311,7 @@ admin pages to that visitor for a minute. The numbers are under `ratelimits` in
 locations: on the live site, 40 guesses over one connection were stopped after
 11, but 13 over separate connections all got through. So this slows guessing
 down rather than stopping it, and the admin password still has to be long.
+Refused Google sign-ins count the same as wrong passwords.
 
 Anyone can also type any callsign. When an entry replaces one sent from a
 different email address, Activity says so, and the earlier entry is still there.

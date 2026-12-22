@@ -36,6 +36,9 @@ header :focus-visible { outline-color: var(--star); }
 main { width: 100%; max-width: 76rem; padding: 1.5rem 2rem 4rem; }
 h1 { margin: 0 0 1rem; color: var(--green); font-size: 1.65rem; line-height: 1.25; }
 h2 { margin: 2rem 0 .6rem; color: var(--green); font-size: 1.15rem; }
+main > .signed-in { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.bare { display: block; }
+.bare main { max-width: 34rem; margin: 0 auto; }
 .back { margin: 0 0 1rem; }
 .note { color: var(--muted); font-size: .92rem; }
 p.note { max-width: 46rem; }
