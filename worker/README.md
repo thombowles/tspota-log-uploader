@@ -57,8 +57,8 @@ Anyone with the password can read entrants' email addresses, so make it long.
 npx wrangler secret put ADMIN_PASSWORD
 ```
 
-Then open `/admin` on the deployed site (any user name, the password you just
-set) and:
+Then open `/admin/settings` on the deployed site (any user name, the password
+you just set) and:
 
 1. Paste the park list: one reference per line, for example column A of the
    "Valid TSPOTA Parks" sheet.
@@ -70,15 +70,48 @@ To show the form inside another site, embed it in an `<iframe>`, as with the
 Apps Script version. A custom domain can be attached later in the Cloudflare
 dashboard without changing any code.
 
-## During and after the contest
+When updating a site that is already deployed, run `npm run db:remote` before
+`npm run deploy`, so the database has what the new code expects.
 
-- `/admin` lists the latest submission from each station, with links to the
-  stored logs and photos. A station that submits again replaces its earlier
-  entry in the list; earlier entries are kept and can be shown.
-- "Download CSV" gives one row per station with the same columns, in the same
-  order, as the "Logs" sheet, so it can be pasted into that spreadsheet.
-- Changing the park list or the dates does not rescore logs already submitted.
-  (The Apps Script version behaves the same way.)
+## The admin page
+
+`/admin` has five tabs. Everything is kept per contest year, taken from the
+contest dates, and only the latest submission from each station counts.
+
+- **Entries**: the standings. "Download CSV" has the same columns, in the same
+  order, as the "Logs" sheet. Open an entry for its details, log files and
+  photos, and for "Every QSO, with why it did or did not count".
+- **Reports**: standings by class, club totals, parks, rejected QSOs, and the
+  score check. All but the score check can be downloaded as CSV.
+- **Photos**: photos to review. "Add to website" publishes one; "Take off
+  website" withdraws it.
+- **Activity**: entries, refused files, errors and score changes from the last
+  90 days, searchable by callsign.
+- **Settings**: contest dates and the park list.
+
+### Answering "why is my score wrong?" or "it would not upload"
+
+1. Look up the callsign under Activity. Refused files and errors are listed with
+   the message the entrant saw.
+2. Open the entry. "Why QSOs were rejected" gives the count for each reason.
+3. If a park was missing from the list, add it under Settings, then run
+   Reports > Score check. It lists the entries that would now score differently;
+   open each one to save its new score. Scores never change on their own.
+
+An entry can only be checked again while the contest dates are set for its year.
+
+### Photos for the website
+
+Entrants who add photos must answer "Can we use your photos to help promote
+TSPOTA?". Only photos with a yes can be approved. If a station later submits
+photos again and answers no, its earlier photos come off the website as well.
+
+Approved photos are public, and any site can read them:
+
+- `GET /photos.json` (optionally `?year=2027`) returns
+  `{"photos": [{"id", "url", "callsign", "parks", "year", "caption", "publishedAt"}]}`,
+  newest first. Browsers may keep it for 5 minutes.
+- `GET /photos/<id>` is the image. Browsers may keep it for an hour.
 
 ## Trying it on your own computer
 
@@ -110,7 +143,7 @@ npm run dev
 
 Then, in a browser:
 
-1. Open <http://localhost:8787/admin> (any user name, password `test`), paste
+1. Open <http://localhost:8787/admin/settings> (any user name, password `test`), paste
    the park list, and set the contest dates to cover the logs you will try.
 2. Open <http://localhost:8787/> and submit a log.
 3. Go back to `/admin` to see the entry, its stored files, and the CSV export.
@@ -125,7 +158,10 @@ Local data lives in `worker/.wrangler/`; delete that folder to start again.
 | `src/index.js` | Upload and submit endpoints |
 | `src/adif.js` | ADIF reading |
 | `src/scoring.js` | Contest rules: which QSOs count, and the score |
-| `src/admin.js` | Admin pages and CSV export |
+| `src/submissions.js` | Stored submissions, and scoring one again |
+| `src/photos.js` | Approved photos, public |
+| `src/events.js` | Activity log |
+| `src/admin/` | Admin pages |
 | `src/settings.js` | Contest dates |
 | `migrations/` | Database tables |
 | `test/` | `npm test` |
@@ -182,6 +218,7 @@ Scoring is meant to be identical, quirks included (see below).
   The Apps Script version prints the time of submission there.
 - A QSO whose date cannot be read is rejected as outside the contest period.
 - Earlier submissions from the same station are kept rather than overwritten.
+- Entrants who add photos are asked whether TSPOTA may use them.
 - At most 25 logs and 12 photos per submission; logs up to 1.5 MB each.
 - Logs are stored as text decoded as UTF-8, so a log in another encoding is
   stored with its accented characters replaced. Scoring is not affected.

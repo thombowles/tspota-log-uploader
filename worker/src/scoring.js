@@ -106,6 +106,7 @@ export function readLog(name, text) {
  * @param {string} [input.hostCallsign]  working this station earns 5 points
  * @param {boolean} input.hasPhoto
  * @param {string} input.activationReport
+ * @param {(log: object, qso: object, reasons: string[]) => void} [input.onQso]  called for every QSO once judged
  */
 export function scoreSubmission(input) {
   const { logs, operatorClass, powerClass, parks, contestStart, contestEnd } = input;
@@ -190,6 +191,8 @@ export function scoreSubmission(input) {
       const key = `${qso.band || qso.freq}-${qso.mode}-${qso.call}-${isActivator ? qso.my_sig_info : qso.sig_info}`;
       if (seen.has(key)) reasons.push('Duplicate');
       else seen.add(key);
+
+      input.onQso?.(log, qso, reasons);
 
       if (reasons.length > 0) {
         invalidQsos.push({

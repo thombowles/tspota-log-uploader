@@ -7,7 +7,7 @@ export function contestWindow(env, settingRows) {
   const contestStart = parseUtc(start);
   const contestEnd = parseUtc(end);
   if (Number.isNaN(contestStart) || Number.isNaN(contestEnd)) throw new Error('The contest dates are not set correctly.');
-  return { contestStart, contestEnd, start, end };
+  return { contestStart, contestEnd, start, end, year: new Date(contestStart).getUTCFullYear() };
 }
 
 // "2026-04-18 00:00:00" or "2026-04-18T00:00:00Z", always read as UTC.

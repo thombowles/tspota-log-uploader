@@ -136,7 +136,12 @@
     }));
   }
 
+  function photoConsent() {
+    return form.querySelector('input[name="photoConsent"]:checked')?.value || '';
+  }
+
   function renderPhotos() {
+    $('photoConsentGroup').hidden = photos.length === 0;
     photoList.replaceChildren(...photos.map((entry) => {
       const item = document.createElement('li');
       const image = document.createElement('img');
@@ -176,6 +181,14 @@
 
   // ---- Uploading ----------------------------------------------------------
 
+  // Tells the organisers about a failure the server could not record itself.
+  function reportProblem(fileName, text) {
+    fetch('/api/problem', {
+      method: 'POST',
+      body: JSON.stringify({ callsign: $('callsign').value, fileName, message: text }),
+    }).catch(() => {});
+  }
+
   async function post(url, body, contentType) {
     let response;
     try {
@@ -189,6 +202,9 @@
     } catch {
       // Not JSON: handled below.
     }
+    if (!result) {
+      reportProblem(new URL(url, location.href).searchParams.get('name') || '', `No answer from the server (error ${response.status}) for ${url.split('?')[0]}`);
+    }
     if (!response.ok || !result || !result.success) {
       throw new Error((result && result.message) || `The server could not process this (error ${response.status}). Please try again.`);
     }
@@ -196,7 +212,7 @@
   }
 
   function upload(kind, name, body) {
-    return post(`/api/files?kind=${kind}&name=${encodeURIComponent(name)}`, body, 'text/plain; charset=utf-8');
+    return post(`/api/files?kind=${kind}&name=${encodeURIComponent(name)}&callsign=${encodeURIComponent($('callsign').value)}`, body, 'text/plain; charset=utf-8');
   }
 
   // Photos are scaled down in the browser and sent as base64 JPEG, so a phone
@@ -229,6 +245,9 @@
     if (!$('powerClass').value) return ['powerClass', 'Please select a power class.'];
     if (isActivator() && clubCallsign && !CLUB_CALLSIGN.test(clubCallsign)) {
       return ['clubCallsign', 'Please enter a valid club callsign (e.g., W1AW), or leave it empty.'];
+    }
+    if (isActivator() && photos.length > 0 && !photoConsent()) {
+      return ['photoConsentYes', 'Please tell us whether we can use your photos to help promote TSPOTA.'];
     }
     if (logs.length === 0) return ['select-files-btn', 'Please add at least one ADIF file.'];
     return null;
@@ -265,6 +284,7 @@
         powerClass: $('powerClass').value,
         clubCallsign: $('clubCallsign').value,
         activationReport: $('activationReport').value,
+        photoConsent: photoConsent(),
         logIds: logs.map((entry) => entry.id),
         photoIds: sendPhotos.map((entry) => entry.id),
       }), 'application/json');
