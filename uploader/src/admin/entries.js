@@ -148,6 +148,7 @@ ${reasons.length > 0 ? table([
     { name: 'QSOs', cls: 'number', value: ([, n]) => number(n) },
     { name: 'What they can do', value: ([reason]) => explain(reason).fix },
   ], reasons, '', 'QSOs that did not count') : ''}
+${reasons.reduce((sum, [, n]) => sum + n, 0) > s.invalid_qso_count ? '<p class="note">Some QSOs have more than one reason.</p>' : ''}
 ${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file_errors)}</pre>` : ''}
 
 <p class="actions">
