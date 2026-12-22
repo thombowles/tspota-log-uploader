@@ -70,7 +70,7 @@ plain: true
   <h2 class="centered" id="past-events">From past events</h2>
   <ul tabindex="0">
     {%- for photo in carousel %}
-    <li><img src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}"{% if not loop.first %} loading="lazy"{% endif %}></li>
+    <li><img srcset="{{ photo | srcset }}" sizes="(min-width: 57rem) 853px, 94vw" src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}"{% if not loop.first %} loading="lazy"{% endif %}></li>
     {%- endfor %}
   </ul>
   <div class="carousel-controls" hidden>

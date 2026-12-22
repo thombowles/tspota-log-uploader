@@ -6,10 +6,16 @@
 
 import { readArchiveCsv } from './import.js';
 import { openYears } from './results.js';
+import { tooMany, withinLimit, WRONG_PASSWORD_COST } from './limits.js';
 
 export async function handleAdmin(request, env, url) {
   if (!env.ADMIN_PASSWORD) return new Response('Set the ADMIN_PASSWORD secret to use the admin page.', { status: 503 });
-  if (!(await isAuthorized(request, env.ADMIN_PASSWORD))) {
+  // Counted before the answer is given, so once guesses have used up the limit
+  // even the right password is refused for a minute.
+  const authorized = await isAuthorized(request, env.ADMIN_PASSWORD);
+  if (request.headers.has('authorization')
+    && !(await withinLimit(env.ADMIN_LIMIT, request, 'admin', authorized ? 1 : WRONG_PASSWORD_COST))) return tooMany();
+  if (!authorized) {
     return new Response('Password required.', {
       status: 401,
       headers: { 'www-authenticate': 'Basic realm="TSPOTA certificates admin", charset="UTF-8"' },

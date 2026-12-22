@@ -8,7 +8,7 @@ Apps Script projects:
 | --- | --- |
 | Registration form (`../apps-script/registration/`) | The site's Register page, which sends to `/api/register` |
 | Scheduled activations list (`../apps-script/scheduled-activations/`) | The site's Scheduled Activations page, which reads `/activations.json`; also `/activations.csv` |
-| Weekly park list update (`../apps-script/parks-updater/`) | Runs on Sundays; see `/admin/parks` |
+| Weekly park list update (`../apps-script/parks-updater/`) | Runs on Sundays; see `/admin/parks`. It keeps the list as it is if POTA suddenly lacks more than a tenth of the parks, and drops none from the start of a contest until 60 days after it |
 
 It runs on Cloudflare's free plan and needs no domain of its own.
 

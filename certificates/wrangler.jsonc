@@ -20,5 +20,12 @@
       "migrations_table": "d1_migrations_certificates"
     }
   ],
+  // Old versions must not stay reachable at addresses of their own.
+  "preview_urls": false,
+  // For each visitor, a minute. See src/limits.js.
+  "ratelimits": [
+    { "name": "CERTIFICATE_LIMIT", "namespace_id": "7321", "simple": { "limit": 60, "period": 60 } },
+    { "name": "ADMIN_LIMIT", "namespace_id": "7322", "simple": { "limit": 600, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

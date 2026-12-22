@@ -1,11 +1,28 @@
+import { fingerprint, isFingerprinted } from "./lib/fingerprint.js";
+import { makePhotos, srcset } from "./lib/photos.js";
+import { headers } from "./lib/headers.js";
+import site from "./src/_data/site.json" with { type: "json" };
 import { IdAttributePlugin } from "@11ty/eleventy";
 import { central, contestDates, logDeadlineUtc } from "./lib/dates.js";
 
 export default function (config) {
   config.addPlugin(IdAttributePlugin);
 
-  config.addPassthroughCopy({ "src/assets": "assets" });
-  config.addPassthroughCopy({ "src/_redirects": "_redirects", "src/_headers": "_headers" });
+  // Styles and scripts go in a folder named after their contents, so browsers
+  // can keep them for good and still get every change at once.
+  const code = fingerprint("src/assets");
+  config.addPassthroughCopy({ "src/assets": "assets" }, { filter: (path) => !isFingerprinted(path) });
+  config.addPassthroughCopy({ "src/assets/*.{css,js}": `assets/${code}` });
+  config.addTransform("fingerprint", function (content) {
+    if (!this.page.outputPath?.endsWith(".html")) return content;
+    return content.replace(/"\/assets\/([\w-]+\.(?:css|js))"/g, `"/assets/${code}/$1"`);
+  });
+
+  config.addPassthroughCopy({ "src/_redirects": "_redirects" });
+  config.on("eleventy.after", async ({ directories }) => {
+    headers(directories.output, site, code);
+    await makePhotos("src/assets/img/carousel", `${directories.output}/assets/img/carousel`);
+  });
   for (const [pkg, weights] of [["open-sans", [400, 600, 700]], ["roboto", [500, 700]]]) {
     for (const w of weights) {
       const file = `${pkg}-latin-${w}-normal.woff2`;
@@ -27,6 +44,7 @@ export default function (config) {
   config.addFilter("logDeadlineUtc", logDeadlineUtc);
   config.addFilter("centralDate", central);
   config.addFilter("number", (n) => n.toLocaleString("en-US"));
+  config.addFilter("srcset", (photo) => srcset(photo, "/assets/img/carousel"));
 
   return {
     dir: { input: "src", output: "_site" },

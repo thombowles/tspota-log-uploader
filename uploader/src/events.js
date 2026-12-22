@@ -4,14 +4,19 @@ const KEEP_DAYS = 90;
 // The endpoints are open to anyone, so stop recording problems past this many
 // an hour rather than let a script fill the database.
 const MAX_PER_HOUR = 500;
+// Browsers' own reports are counted apart, so a flood of them cannot crowd out
+// what the Worker itself saw.
+const MAX_BROWSER_REPORTS_PER_HOUR = 100;
 
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 
 // kind: submitted | upload-failed | submit-failed | server-error | browser-error | rescored
 export function eventStatement(env, { kind, callsign = '', fileName = '', message }) {
+  const fromBrowser = kind === 'browser-error';
   return env.DB.prepare(
     `INSERT INTO events (at, kind, callsign, file_name, message)
-     SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM events WHERE at > ?) < ${MAX_PER_HOUR}`,
+     SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM events WHERE at > ? AND kind ${fromBrowser ? '=' : '!='} 'browser-error')
+       < ${fromBrowser ? MAX_BROWSER_REPORTS_PER_HOUR : MAX_PER_HOUR}`,
   ).bind(
     new Date().toISOString(), kind, cleanCallsign(callsign), String(fileName).slice(0, 200),
     String(message).slice(0, 500), ago(3600_000),
