@@ -3,21 +3,13 @@ layout: layout.njk
 plain: true
 ---
 {% set dates = contest | contestDates %}
-<div class="page-title home">
-  <img src="/assets/img/logo-small.png" alt="Texas State Parks on the Air logo" width="132" height="147">
-  <h1>{{ site.title }}</h1>
-  <p>Amateur Radio Meets Texas Wild</p>
-</div>
-
 {# What to do next depends on the date. assets/site.js shows the right one; without it, "before" stays. #}
-<section class="band" data-phases data-start="{{ contest.startUtc }}" data-end="{{ contest.endUtc }}" data-deadline="{{ contest | logDeadlineUtc }}">
-  <div class="wrap split">
-    <div>
-      <h2>{{ contest.year }} Contest Period <span class="countdown" data-countdown></span></h2>
-      <p><strong>Start</strong>: {{ dates.start.date }} @ {{ dates.start.time }} ({{ dates.start.utc }})</p>
-      <p><strong>End</strong>: {{ dates.end.date }} @ {{ dates.end.time }} ({{ dates.end.utc }})</p>
-      <p><strong>Logs due</strong>: {{ contest.logDeadline }}</p>
-    </div>
+<section class="hero" data-phases data-start="{{ contest.startUtc }}" data-end="{{ contest.endUtc }}" data-deadline="{{ contest | logDeadlineUtc }}">
+  <img class="hero-photo" src="/assets/img/carousel/07.jpg" alt="" width="1600" height="1200" fetchpriority="high">
+  <div class="wrap">
+    <p class="when">{{ dates.range }}<span data-countdown></span></p>
+    <h1>{{ site.title }}</h1>
+    <p>Amateur Radio Meets Texas Wild. Set up in a park, or work the parks from home.</p>
     <div class="buttons" data-phase="before">
       <a class="button" href="/register/">Register for {{ contest.year }}</a>
       <a class="button secondary" href="/scheduled-activations/">See who's activating</a>
@@ -36,6 +28,12 @@ plain: true
     </div>
   </div>
 </section>
+
+<dl class="facts">
+  <div><dt>Starts</dt><dd>{{ dates.start.date }}, {{ dates.start.time }}</dd><dd>{{ dates.start.utc }}</dd></div>
+  <div><dt>Ends</dt><dd>{{ dates.end.date }}, {{ dates.end.time }}</dd><dd>{{ dates.end.utc }}</dd></div>
+  <div><dt>Logs due</dt><dd>{{ contest.logDeadline }}</dd></div>
+</dl>
 
 <section class="wrap centered">
   <h2>What is TSPOTA?</h2>
@@ -68,7 +66,8 @@ plain: true
 </section>
 
 {% if carousel.length %}
-<section class="wrap carousel" aria-label="Photos from past events">
+<section class="wrap carousel" aria-labelledby="past-events">
+  <h2 class="centered" id="past-events">From past events</h2>
   <ul tabindex="0">
     {%- for photo in carousel %}
     <li><img src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}"{% if not loop.first %} loading="lazy"{% endif %}></li>
@@ -76,10 +75,9 @@ plain: true
   </ul>
   <div class="carousel-controls" hidden>
     <button type="button" data-step="-1">Previous</button>
-    <span aria-live="polite"></span>
     <button type="button" data-step="1">Next</button>
   </div>
 </section>
 {% endif %}
 
-<section class="band dark centered"><h2>We look forward to hearing you on the air!</h2></section>
+<section class="band centered"><h2>We look forward to hearing you on the air!</h2></section>

@@ -29,6 +29,9 @@ function moment(iso) {
 export const contestDates = (contest) => ({
   start: moment(contest.startUtc),
   end: moment(contest.endUtc),
+  // "April 16–18, 2027"
+  range: new Intl.DateTimeFormat("en-US", { timeZone: TEXAS, dateStyle: "long" })
+    .formatRange(new Date(contest.startUtc), new Date(contest.endUtc)).replace(/\s–\s/, "–"),
 });
 
 // The end of the log deadline day in Texas, as UTC. The deadline is written as

@@ -21,9 +21,9 @@ if (phases) {
     return left === 0 ? "Less than a day" : `${left} ${left === 1 ? "day" : "days"}`;
   };
   phases.querySelector("[data-countdown]").textContent = {
-    before: `${days("start")} to go`,
-    during: "On the air now",
-    logs: `${days("deadline")} left to send your log`,
+    before: ` · ${days("start")} to go`,
+    during: " · On the air now",
+    logs: ` · ${days("deadline")} left to send your log`,
     after: "",
   }[phase];
 }
@@ -31,21 +31,16 @@ if (phases) {
 const carousel = document.querySelector(".carousel");
 if (carousel) {
   const list = carousel.querySelector("ul");
-  const controls = carousel.querySelector(".carousel-controls");
-  const count = list.children.length;
-  const current = () => Math.round(list.scrollLeft / list.clientWidth);
-  const show = () => (controls.querySelector("span").textContent = `${current() + 1} of ${count}`);
-  controls.hidden = false;
-  show();
-  let timer;
-  list.addEventListener("scroll", () => {
-    clearTimeout(timer);
-    timer = setTimeout(show, 100);
-  });
-  for (const button of controls.querySelectorAll("button")) {
+  carousel.querySelector(".carousel-controls").hidden = false;
+  for (const button of carousel.querySelectorAll("button")) {
     button.addEventListener("click", () => {
-      const next = (current() + Number(button.dataset.step) + count) % count;
-      list.scrollTo({ left: next * list.clientWidth, behavior: "smooth" });
+      // Round to the other end after the last photo.
+      const step = Number(button.dataset.step);
+      const last = list.scrollWidth - list.clientWidth;
+      let left = list.scrollLeft + step * list.clientWidth * 0.8;
+      if (step > 0 && list.scrollLeft >= last - 1) left = 0;
+      if (step < 0 && list.scrollLeft <= 0) left = last;
+      list.scrollTo({ left });
     });
   }
 }
