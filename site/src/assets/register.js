@@ -13,7 +13,6 @@ const parksLoaded = fetch(`${api}/api/parks`)
     for (const park of list) {
       const label = `${park.reference} - ${park.name}`;
       parks.set(label, park.reference);
-      $('parks').append(new Option('', label));
     }
   });
 parksLoaded.catch(() => showError('The park list could not be loaded. Please reload the page.'));
@@ -29,6 +28,76 @@ function findPark(text) {
   return null;
 }
 
+// The list of matching parks under a park box. A <datalist> would do this, but
+// browsers draw it themselves, and Safari can make it white on white.
+let lists = 0;
+function addLookup(input, list) {
+  const id = `parks-${++lists}`;
+  list.id = id;
+  input.setAttribute('aria-controls', id);
+  let active = -1;
+
+  const highlight = (index) => {
+    active = index;
+    [...list.children].forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
+    if (index < 0) return input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-activedescendant', list.children[index].id);
+    list.children[index].scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    highlight(-1);
+  };
+  const open = () => {
+    // All parks when nothing is typed, or when a park is already chosen.
+    const words = parks.has(input.value) ? [] : input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = [...parks.keys()].filter((label) => words.every((word) => label.toLowerCase().includes(word)));
+    list.replaceChildren(...matches.map((label, i) => {
+      const option = document.createElement('li');
+      option.id = `${id}-${i}`;
+      option.setAttribute('role', 'option');
+      option.textContent = label;
+      return option;
+    }));
+    if (matches.length === 0) return close();
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    highlight(words.length > 0 ? 0 : -1);
+  };
+  const choose = (option) => {
+    input.value = option.textContent;
+    close();
+  };
+
+  input.addEventListener('input', open);
+  input.addEventListener('click', open);
+  input.addEventListener('blur', close);
+  input.addEventListener('keydown', (event) => {
+    const count = list.children.length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) return open();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      highlight(active < 0 && step < 0 ? count - 1 : (active + step + count) % count);
+    } else if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      choose(list.children[active]);
+    } else if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      close();
+    }
+  });
+  // Keep the cursor in the box, so that pressing on the list doesn't close it.
+  list.addEventListener('mousedown', (event) => event.preventDefault());
+  list.addEventListener('click', (event) => {
+    const option = event.target.closest('li');
+    if (option) choose(option);
+  });
+  // For someone who starts typing before the parks have arrived.
+  parksLoaded.then(() => { if (document.activeElement === input && input.value) open(); }, () => {});
+}
+
 function addLocation() {
   const location = $('location').content.cloneNode(true).firstElementChild;
   const park = location.querySelector('.park');
@@ -36,6 +105,7 @@ function addLocation() {
     const found = findPark(park.value);
     if (found) park.value = found.label;
   });
+  addLookup(park, location.querySelector('[role=listbox]'));
   location.querySelector('.remove').addEventListener('click', () => {
     location.remove();
     numberLocations();

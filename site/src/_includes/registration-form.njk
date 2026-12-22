@@ -51,15 +51,15 @@
   <p><a href="/scheduled-activations/">See the scheduled activations</a></p>
   <p><button type="button" id="again" class="button secondary">Register another station</button></p>
 </div>
-<datalist id="parks"></datalist>
 <template id="location">
   <fieldset class="location">
     <legend></legend>
-    <p>
+    <div class="lookup">
       <label>Search by name or number
-        <input type="text" class="park" list="parks" autocomplete="off" spellcheck="false">
+        <input type="text" class="park" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" spellcheck="false">
       </label>
-    </p>
+      <ul role="listbox" aria-label="Parks" hidden></ul>
+    </div>
     <label><input type="checkbox" value="Friday"> Friday</label>
     <label><input type="checkbox" value="Saturday"> Saturday</label>
     <label><input type="checkbox" value="Sunday"> Sunday</label>
