@@ -262,7 +262,9 @@ Anyone can use the form, so each visitor may upload 120 files, submit 15 entries
 and report 15 problems a minute, and about ten wrong admin passwords close the
 admin pages to that visitor for a minute. The numbers are under `ratelimits` in
 `wrangler.jsonc`. Cloudflare counts roughly, and separately in each of its
-locations.
+locations: on the live site, 40 guesses over one connection were stopped after
+11, but 13 over separate connections all got through. So this slows guessing
+down rather than stopping it, and the admin password still has to be long.
 
 Anyone can also type any callsign. When an entry replaces one sent from a
 different email address, Activity says so, and the earlier entry is still there.
