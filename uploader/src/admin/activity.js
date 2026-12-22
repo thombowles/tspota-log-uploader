@@ -1,4 +1,4 @@
-// What happened on the upload form: entries, failures, score changes.
+// What happened: entries, failures, score changes, admin sign-ins.
 
 import { cleanCallsign } from '../events.js';
 import { escapeHtml, page, table, when } from './html.js';
@@ -12,6 +12,9 @@ const KINDS = {
   'browser-error': 'No answer from server',
   rescored: 'Score changed',
   'backup-failed': 'Backup failed',
+  'signed-in': 'Admin signed in',
+  'signin-refused': 'Sign-in refused',
+  'admins-changed': 'Admins changed',
 };
 
 export async function activityPage(env, url) {
@@ -20,7 +23,7 @@ export async function activityPage(env, url) {
   const [events, waiting] = await env.DB.batch([
     env.DB.prepare(
     `SELECT at, kind, callsign, file_name, message FROM events
-     WHERE (?1 = '' OR callsign = ?1) AND (?2 = 0 OR kind NOT IN ('submitted', 'rescored'))
+     WHERE (?1 = '' OR callsign = ?1) AND (?2 = 0 OR kind NOT IN ('submitted', 'rescored', 'signed-in', 'admins-changed'))
      ORDER BY id DESC LIMIT ${LIMIT}`,
     ).bind(callsign, problems ? 1 : 0),
     // Someone may still be filling in the form, so not the last few minutes.
@@ -32,7 +35,7 @@ export async function activityPage(env, url) {
   ]);
 
   return page(env, 'Activity', 'activity', url, `
-<p class="note">Entries, refused files and errors from the last 90 days, newest first, up to ${LIMIT}. Times are Texas time.</p>
+<p class="note">Entries, refused files, errors and admin sign-ins from the last 90 days, newest first, up to ${LIMIT}. Times are Texas time.</p>
 <form method="get" class="filter">
   <label>Callsign <input type="text" name="callsign" value="${escapeHtml(callsign)}" size="12"></label>
   <label><input type="checkbox" name="problems" value="1"${problems ? ' checked' : ''}> Only problems</label>
