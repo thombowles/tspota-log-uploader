@@ -14,7 +14,7 @@ export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-export const utc = (iso) => `${String(iso).replace('T', ' ').slice(0, 19)}Z`;
+export const utc = (iso) => (iso ? `${String(iso).replace('T', ' ').slice(0, 19)}Z` : 'Not recorded');
 
 // `body` is HTML; everything put into it must already be escaped.
 export function page(title, tab, url, body, status = 200) {
