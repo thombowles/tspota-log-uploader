@@ -1,4 +1,5 @@
-// A year's results, one row per station, from whichever table holds them:
+// A year's results, one row per station, imported from the spreadsheet or published on
+// the admin site. Nothing else is public, so nothing else is read here.
 //   { callsign, club_callsign, operator_class, total_score, parks_activated,
 //     parks_worked, k5lrk_bonus, multi_park_bonus }
 // parks_activated and parks_worked are counts.
@@ -8,16 +9,14 @@ const COLUMNS = 'callsign, club_callsign, operator_class, total_score, k5lrk_bon
 const count = (column) => `CASE WHEN ${column} = '' THEN 0 ELSE length(${column}) - length(replace(${column}, char(10), '')) + 1 END`;
 
 export async function yearResults(env, year) {
-  const [past, uploaded] = await env.DB.batch([
+  const [past, published] = await env.DB.batch([
     env.DB.prepare(`SELECT ${COLUMNS}, parks_activated, parks_worked FROM past_results WHERE contest_year = ? ORDER BY id`).bind(year),
-    // The newest submission from each station is the one that counts.
     env.DB.prepare(
       `SELECT ${COLUMNS}, ${count('parks_activated')} AS parks_activated, ${count('parks_worked')} AS parks_worked
-       FROM submissions s WHERE contest_year = ? AND id = (SELECT id FROM submissions
-         WHERE contest_year = s.contest_year AND callsign = s.callsign ORDER BY submitted_at DESC, rowid DESC LIMIT 1)`,
+       FROM published_results WHERE contest_year = ? ORDER BY id`,
     ).bind(year),
   ]);
-  return past.results.length > 0 ? past.results : uploaded.results;
+  return past.results.length > 0 ? past.results : published.results;
 }
 
 export async function openYears(env) {

@@ -14,6 +14,7 @@ const MENU = [
   ]],
   ['Results', [
     ['reports', '/admin/reports', 'Reports', true],
+    ['results', '/admin/results', 'Publish results', true],
     ['certificates', '/admin/certificates', 'Certificates'],
   ]],
   ['Support', [

@@ -4,7 +4,7 @@ title: Scores
 pageClass: wide
 ---
 <p><a class="button" href="/scores/certificate-download/">Download your certificate</a></p>
-<nav class="contents" aria-label="Contest years"><ul>{% for season in scores %}<li><a href="#season-{{ season.year }}">{{ season.year }}</a></li>{% endfor %}</ul></nav>
+<nav class="contents" id="years" data-feed="{{ site.uploaderUrl }}/results.json" aria-label="Contest years"><ul>{% for season in scores %}<li><a href="#season-{{ season.year }}">{{ season.year }}</a></li>{% endfor %}</ul></nav>
 
 {% for season in scores %}
 <section class="season" id="season-{{ season.year }}">
@@ -63,3 +63,4 @@ pageClass: wide
 {% endif %}
 </section>
 {% endfor %}
+<script type="module" src="/assets/scores.js"></script>

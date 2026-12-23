@@ -32,22 +32,18 @@ after(() => platform.dispose());
 const call = (path, init) => worker.fetch(new Request(ORIGIN + path, init), env);
 const open = (year) => env.DB.prepare('INSERT INTO certificate_years (contest_year) VALUES (?)').bind(year).run();
 
-let submitted = 0;
-function submission(callsign, score, extra = {}) {
+function publish(callsign, score, extra = {}) {
   const values = {
-    id: `s${++submitted}`, submitted_at: `2031-04-20T00:00:0${submitted}Z`, contest_year: 2031, callsign, email: 'a@example.com',
-    club_callsign: '', operator_class: 'SOTXP', power_class: 'LOW', total_score: score, cw_qsos: 0, phone_qsos: 0, digital_qsos: 0,
-    total_valid_qsos: 0, qso_points: 0, parks_activated: '', parks_worked: '', power_multiplier: 1, parks_worked_multiplier: 1,
-    parks_activated_multiplier: 1, k5lrk_bonus: 0, multi_park_bonus: 0, photo_report_bonus: 0, total_bonus_points: 0, invalid_qso_count: 0, ...extra,
+    contest_year: 2031, callsign, club_callsign: '', operator_class: 'SOTXP', power_class: 'LOW', total_score: score,
+    parks_activated: '', parks_worked: '', k5lrk_bonus: 0, multi_park_bonus: 0, ...extra,
   };
   const names = Object.keys(values);
-  return env.DB.prepare(`INSERT INTO submissions (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...Object.values(values)).run();
+  return env.DB.prepare(`INSERT INTO published_results (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...Object.values(values)).run();
 }
 
-test("the uploader's results are used once their year is opened", async () => {
-  await submission('W5AAA', 50);
-  await submission('W5AAA', 200, { parks_activated: 'US-3001\nUS-3002\nUS-3003\nUS-3004\nUS-3005', parks_worked: 'US-3001', k5lrk_bonus: 1 });
-  await submission('W5BBB', 100);
+test('published results are used once their year is opened', async () => {
+  await publish('W5AAA', 200, { parks_activated: 'US-3001\nUS-3002\nUS-3003\nUS-3004\nUS-3005', parks_worked: 'US-3001', k5lrk_bonus: 1 });
+  await publish('W5BBB', 100);
 
   assert.equal((await call('/api/certificate?callsign=W5AAA&year=2031')).status, 404);
   assert.deepEqual(await (await call('/api/years')).json(), []);
@@ -71,7 +67,7 @@ test("the uploader's results are used once their year is opened", async () => {
   assert.equal((await call('/api/certificate?callsign=W5AAA&year=2031')).status, 404);
 });
 
-test("imported results are used instead of the uploader's", async () => {
+test("imported results are used instead of published ones", async () => {
   await env.DB.prepare(`INSERT INTO past_results (contest_year, callsign, club_callsign, operator_class, total_score, parks_activated, parks_worked, k5lrk_bonus, multi_park_bonus)
     VALUES (2031, 'W5BBB', '', 'SOTXP', 300, 0, 0, 1, 0)`).run();
   await open(2031);

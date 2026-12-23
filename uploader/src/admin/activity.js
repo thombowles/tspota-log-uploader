@@ -15,6 +15,9 @@ const KINDS = {
   'signed-in': 'Admin signed in',
   'signin-refused': 'Sign-in refused',
   'admins-changed': 'Admins changed',
+  'results-published': 'Results published',
+  'results-withdrawn': 'Results taken back',
+  'entry-chosen': 'Entry chosen',
 };
 
 export async function activityPage(env, url) {
@@ -23,7 +26,7 @@ export async function activityPage(env, url) {
   const [events, waiting] = await env.DB.batch([
     env.DB.prepare(
     `SELECT at, kind, callsign, file_name, message FROM events
-     WHERE (?1 = '' OR callsign = ?1) AND (?2 = 0 OR kind NOT IN ('submitted', 'rescored', 'signed-in', 'admins-changed'))
+     WHERE (?1 = '' OR callsign = ?1) AND (?2 = 0 OR kind NOT IN ('submitted', 'rescored', 'signed-in', 'admins-changed', 'results-published', 'results-withdrawn', 'entry-chosen'))
      ORDER BY id DESC LIMIT ${LIMIT}`,
     ).bind(callsign, problems ? 1 : 0),
     // Someone may still be filling in the form, so not the last few minutes.
