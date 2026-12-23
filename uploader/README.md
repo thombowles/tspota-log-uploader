@@ -249,6 +249,7 @@ the repository; delete that folder to start again.
 | `src/index.js` | Upload and submit endpoints |
 | `src/adif.js` | ADIF reading |
 | `src/scoring.js` | Contest rules: which QSOs count, and the score |
+| `src/reasons.js` | Why a QSO did not count and how to fix it, in plain words |
 | `src/submissions.js` | Stored submissions, and scoring one again |
 | `src/photos.js` | Approved photos, public |
 | `src/events.js` | Activity log |
@@ -261,6 +262,16 @@ the repository; delete that folder to start again.
 | `tools/sheet-to-sql.py` | Turns the old spreadsheet into SQL for past years |
 | `tools/restore.mjs` | Turns downloaded backups into SQL |
 | `tools/make-golden.mjs` | `npm run golden`: regenerates `test/fixtures/golden.json` from `../apps-script/log-uploader/Code.gs` |
+
+### Check my log
+
+The website can check a log before it is sent in. Its build copies `src/adif.js`,
+`src/scoring.js` and `src/reasons.js` and runs them in the visitor's browser, so a
+check and an entry always agree. The contest dates and park list come from
+`GET /api/rules`. Nothing about the log is sent.
+
+These three files may only import each other. The website has to be built again
+when they change, so its Cloudflare build also watches `uploader/src/*`.
 
 ### How a submission travels
 

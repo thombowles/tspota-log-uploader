@@ -73,6 +73,11 @@ The form (`src/_includes/log-upload-form.njk`, `src/assets/log-upload.js`) only
 sends files and shows the score. Logs are read and scored by the
 [uploader](../uploader/README.md), so contest rules never change here.
 
+Check my log (`src/check-log.md`, `src/assets/log-check.js`, and a button on the
+upload form) scores a log in the visitor's browser and says what to fix. It uses
+the uploader's own code, which the build copies from `../uploader/src`. It sends
+and saves nothing.
+
 Set `uploaderUrl` in `src/_data/site.json` to the log uploader Worker's address,
 with no slash at the end. That does two things: the Log Upload page shows its own
 form in place of the Apps Script one, and the Photos page shows the pictures
@@ -116,6 +121,7 @@ Done for Tom's account: every change under `site/` merged to `main` goes to
    | Root directory | `site` |
    | Build command | `npm test` |
    | Deploy command | `npx wrangler deploy` |
+   | Build watch paths | `site/*` and `uploader/src/*` |
 
 3. Deploy. The site appears at `https://tspota-site.<your-subdomain>.workers.dev`.
 
