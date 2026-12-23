@@ -52,10 +52,13 @@ export function scoreParts(s) {
 }
 
 // `reasons` comes from countReasons. `canResend`: a new entry would still count.
-export function replyText(s, reasons, canResend) {
+export const replyText = (s, reasons, canResend) => letter(s.callsign, entryParagraphs(s, reasons, canResend));
+
+export const letter = (callsign, paragraphs) => [callsign ? `Hello ${callsign},` : 'Hello,', ...paragraphs, '73,\nTSPOTA'].join('\n\n');
+
+export function entryParagraphs(s, reasons, canResend) {
   const parts = scoreParts(s);
   const text = [
-    `Hello ${s.callsign},`,
     `Your TSPOTA ${s.contest_year} entry scored ${count(s.total_score, 'point')}.`,
   ];
   if (parts) {
@@ -81,6 +84,5 @@ export function replyText(s, reasons, canResend) {
   if (canResend && (s.invalid_qso_count > 0 || s.file_errors)) {
     text.push('If you correct the log before the deadline, please send your whole entry again on the Log Upload page. The new entry replaces this one.');
   }
-  text.push('73,\nTSPOTA');
-  return text.join('\n\n');
+  return text;
 }

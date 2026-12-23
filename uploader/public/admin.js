@@ -15,7 +15,8 @@
         await navigator.clipboard.writeText(reply.value);
         status.textContent = 'Copied. Paste it into an email.';
       } catch {
-        reply.closest('details').open = true;
+        const folded = reply.closest('details');
+        if (folded) folded.open = true;
         reply.select();
         status.textContent = 'Press Ctrl+C or ⌘C to copy the selected text.';
       }

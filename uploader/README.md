@@ -117,6 +117,8 @@ submission from each station counts.
   website" withdraws it.
 - **Certificates**: opens a year's certificates on the website once its scores are
   final, and imports older results.
+- **Answer an email**: paste a support email to see the station's records, what went
+  wrong and a draft reply. The email is not saved and nothing is sent.
 - **Activity**: entries, refused files, errors and score changes from the last
   90 days, and logs uploaded but never submitted, searchable by callsign.
 - **Dates and parks**: contest dates, the park list, and its weekly update from POTA.
@@ -154,6 +156,10 @@ Google sign-in ever breaks.
   the repository or the settings table.
 
 ### Answering "why is my score wrong?" or "it would not upload"
+
+Paste the email under **Answer an email**, or ask Claude (the instructions it follows are
+in [`.claude/skills/tspota-support/SKILL.md`](../.claude/skills/tspota-support/SKILL.md)).
+By hand:
 
 1. Find the callsign with the box at the top. Under Activity, refused files and
    errors are listed with the message the entrant saw.

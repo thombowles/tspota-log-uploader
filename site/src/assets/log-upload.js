@@ -262,11 +262,12 @@ form.addEventListener('submit', async (event) => {
 
 // ---- Results --------------------------------------------------------------
 
-function summaryText(score) {
+function summaryText(station, score) {
   const isHunter = score.operatorClass === 'SO';
   const lines = [
     'TSPOTA Log Submission Results',
     '=============================',
+    `Callsign: ${station}`,
     `TOTAL SCORE: ${score.totalScore}`,
     '',
     `Operator Class: ${score.operatorClass}`,
@@ -406,7 +407,7 @@ function problemDetails(score) {
 function showResults(station, score) {
   $('done-text').textContent = `${station} scored ${count(score.totalScore, 'point')}`;
   $('score').replaceChildren(make('p', 'Your log was received.'), scoreDetails(score), problemDetails(score));
-  $('results').textContent = summaryText(score);
+  $('results').textContent = summaryText(station, score);
   clearMessages();
   form.hidden = true;
   $('done').hidden = false;
