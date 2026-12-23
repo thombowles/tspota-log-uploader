@@ -87,7 +87,7 @@ code, .prose a { overflow-wrap: anywhere; }
 .calendar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .calendar[hidden] { display: none; }
 .calendar p { margin: 0; font-weight: 600; }
-.facts + .calendar { justify-content: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); }
+.facts + .calendar { justify-content: center; text-align: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); }
 .rules .calendar { margin-top: 1.25rem; }
 
 .band { padding: 2rem 1.5rem; background: var(--green-mid); }
