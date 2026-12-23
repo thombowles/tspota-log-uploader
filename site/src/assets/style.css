@@ -33,6 +33,8 @@ code, .prose a { overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem Roboto, system-ui, sans-serif; color: #fff; text-decoration: none; }
 .brand img { flex: none; width: 3.25rem; height: auto; padding: 2px; border-radius: 5px; background: #fff; }
 .site-header ul { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+/* In the phone menu only; wider screens have the tabs. */
+.site-header ul ul { display: none; }
 .site-header nav a { display: block; padding: .35rem 0; color: #e4ece8; text-decoration: none; }
 .site-header nav a:hover { text-decoration: underline; }
 .site-header nav a[aria-current] { font-weight: 700; color: #fff; box-shadow: inset 0 -3px var(--star); }
@@ -51,6 +53,14 @@ code, .prose a { overflow-wrap: anywhere; }
 .page-title h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); }
 .page-title h1::after { content: ""; display: block; width: 4rem; height: 4px; margin: .6rem 0 0; background: var(--copper); }
 .page-title p { margin: 0; font-weight: 700; }
+
+/* The pages of one menu entry. */
+.page-title:has(.tabs) { padding-bottom: 0; }
+.tabs { margin-top: 1.1rem; }
+.tabs ul { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 0; padding: 0; list-style: none; }
+.tabs a { display: block; padding: .6rem 0; color: var(--green-mid); font-weight: 600; text-decoration: none; }
+.tabs a:hover { text-decoration: underline; }
+.tabs a[aria-current] { box-shadow: inset 0 -4px var(--green); color: var(--green); }
 
 .hero { position: relative; isolation: isolate; color: #fff; background: var(--green); overflow: hidden; }
 .hero-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
@@ -73,6 +83,12 @@ code, .prose a { overflow-wrap: anywhere; }
 .facts div + div { border-left: 1px solid var(--line); }
 .facts :is(dt, dd) { margin: 0; color: #595959; font-size: .9rem; }
 .facts dt + dd { color: var(--green); font: 700 1.2rem/1.4 Roboto, system-ui, sans-serif; }
+
+.calendar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.calendar[hidden] { display: none; }
+.calendar p { margin: 0; font-weight: 600; }
+.facts + .calendar { justify-content: center; text-align: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); }
+.rules .calendar { margin-top: 1.25rem; }
 
 .band { padding: 2rem 1.5rem; background: var(--green-mid); }
 .band h2 { margin: 0; color: #fff; }
@@ -218,6 +234,7 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
   .site-header nav { display: none; width: 100%; max-height: calc(100dvh - 4.5rem); overflow-y: auto; }
   .menu-button[aria-expanded="true"] + nav { display: block; }
   .site-header nav ul { display: block; }
+  .site-header nav ul ul { padding-left: 1.25rem; }
   .site-header nav a, .site-header nav a[aria-current] { padding: .6rem 0; border-top: 1px solid var(--green-mid); box-shadow: none; }
 }
 @media (max-width: 40rem) {
@@ -231,6 +248,8 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
   .facts { grid-template-columns: 1fr; }
   .facts div { padding: .7rem 1rem; }
   .facts div + div { border-top: 1px solid var(--line); border-left: 0; }
+  .calendar p { flex: 1 0 100%; }
+  .calendar .button { padding-inline: 1rem; }
   .score-grid h3 { min-height: 0; }
   /* Each activation becomes a card. */
   .sortable { min-width: 0; font-size: .95rem; }
@@ -249,7 +268,7 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
 }
 @media (prefers-reduced-motion: reduce) { .carousel ul { scroll-behavior: auto; } }
 @media print {
-  .site-header, .site-footer, .skip, button { display: none !important; }
+  .site-header, .site-footer, .skip, .tabs, .calendar, button { display: none !important; }
   .prose { max-width: none; }
 }
 
@@ -269,7 +288,9 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
 .map .leaflet-popup-content p { margin: .35rem 0; }
 .map a.leaflet-popup-close-button { width: 2rem; height: 2rem; line-height: 2rem; }
 .bubble-title { display: block; padding-right: 1.25rem; color: var(--green); }
-.city span { position: absolute; transform: translate(-50%, -50%); color: #6b6455; font: 600 .72rem "Open Sans", system-ui, sans-serif; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.map .leaflet-control-attribution { font-size: .7rem; }
+/* Above its place, clear of the pins of parks right there. */
+.city span { position: absolute; transform: translate(-50%, -160%); color: #6b6455; font: 600 .72rem "Open Sans", system-ui, sans-serif; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 .map:not(.zoomed) .minor { display: none; }
 .map-legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
 .prose .map-legend li { margin: 0; }

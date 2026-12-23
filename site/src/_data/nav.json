@@ -2,10 +2,23 @@
   { "text": "Home", "url": "/" },
   { "text": "About", "url": "/about/" },
   { "text": "Rules", "url": "/rules/" },
-  { "text": "Parks", "url": "/park-directory/" },
+  {
+    "text": "Parks", "url": "/park-map/",
+    "pages": [
+      { "text": "Park map", "url": "/park-map/" },
+      { "text": "Directory", "url": "/park-directory/" }
+    ]
+  },
   { "text": "Register", "url": "/register/" },
   { "text": "Activations", "url": "/scheduled-activations/" },
   { "text": "Log Upload", "url": "/log-upload/" },
-  { "text": "Scores", "url": "/scores/" },
-  { "text": "FAQ", "url": "/faq/" }
+  {
+    "text": "Scores", "url": "/scores/",
+    "pages": [
+      { "text": "Scores", "url": "/scores/" },
+      { "text": "Certificates", "url": "/scores/certificate-download/" }
+    ]
+  },
+  { "text": "FAQ", "url": "/faq/" },
+  { "text": "Photos", "url": "/photos/" }
 ]

@@ -22,12 +22,19 @@
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" aria-label="Main">
       <ul>
+        {%- set section = nav | navSection(page.url) %}
         {%- for item in nav %}
-        <li><a href="{{ item.url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.text }}</a></li>
+        <li>
+          <a href="{{ item.url }}"{% if page.url == item.url %} aria-current="page"{% elif item == section %} aria-current="true"{% endif %}>{{ item.text }}</a>
+          {%- if item.pages %}
+          <ul>
+            {%- for sub in item.pages %}{% if sub.url != item.url %}
+            <li><a href="{{ sub.url }}"{% if page.url == sub.url %} aria-current="page"{% endif %}>{{ sub.text }}</a></li>
+            {%- endif %}{% endfor %}
+          </ul>
+          {%- endif %}
+        </li>
         {%- endfor %}
-        {%- if site.uploaderUrl %}
-        <li><a href="/photos/"{% if page.url == "/photos/" %} aria-current="page"{% endif %}>Photos</a></li>
-        {%- endif %}
       </ul>
     </nav>
   </header>
@@ -37,6 +44,15 @@
     <div class="page-title {{ pageClass }}">
       <h1>{{ title }}</h1>
       {%- if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+      {%- if section.pages %}
+      <nav class="tabs" aria-label="{{ section.text }} pages">
+        <ul>
+          {%- for sub in section.pages %}
+          <li><a href="{{ sub.url }}"{% if page.url == sub.url %} aria-current="page"{% endif %}>{{ sub.text }}</a></li>
+          {%- endfor %}
+        </ul>
+      </nav>
+      {%- endif %}
     </div>
     {%- endif %}
     {{ content | safe }}

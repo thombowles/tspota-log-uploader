@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { calendarFile, googleCalendarLink } from "../lib/calendar.js";
 import { contestDates, logDeadlineUtc } from "../lib/dates.js";
 import { texasShapes } from "../lib/texas.js";
 
@@ -31,6 +32,35 @@ test("dates are shown in Texas time and UTC", () => {
 test("the log deadline is the end of that day in Texas, after the contest", () => {
   assert.equal(logDeadlineUtc({ year: 2027, logDeadline: "April 30" }), "2027-05-01T04:59:59.000Z");
   assert.ok(logDeadlineUtc(contest) > new Date(contest.endUtc).toISOString());
+});
+
+test("calendars get the contest and the log deadline", () => {
+  const site = { title: "Texas State Parks on the Air", url: "https://example.org" };
+  const file = readFileSync(join(out, "tspota.ics"), "utf8");
+  assert.equal(file, calendarFile(contest, data("site")));
+  for (const line of file.split("\r\n")) {
+    assert.doesNotMatch(line, /\n/);
+    assert.ok(Buffer.byteLength(line) <= 75, line);
+  }
+
+  const year = { year: 2027, startUtc: "2027-04-17T00:00:00Z", endUtc: "2027-04-19T00:00:00Z", logDeadline: "April 30", rulesLastModified: "2026-12-22" };
+  const lines = calendarFile(year, site).replace(/\r\n /g, "").split("\r\n");
+  for (const line of [
+    "DTSTART:20270417T000000Z", "DTEND:20270419T000000Z",
+    "DTSTART;VALUE=DATE:20270430", "DTEND;VALUE=DATE:20270501",
+    "DESCRIPTION:Activate a Texas state park\\, or work the parks from home. Logs are due April 30\\, 2027.\\n\\nRules and registration: https://example.org",
+  ]) assert.ok(lines.includes(line), line);
+  assert.equal(new URL(googleCalendarLink(year, site)).searchParams.get("dates"), "20270417T000000Z/20270419T000000Z");
+});
+
+test("every page in a menu entry shows the entry's pages, with its own marked", () => {
+  for (const { pages } of data("nav").filter((item) => item.pages)) {
+    for (const { url } of pages) {
+      const tabs = readFileSync(join(out, url, "index.html"), "utf8").match(/<nav class="tabs".*?<\/nav>/s)[0];
+      for (const page of pages) assert.ok(tabs.includes(`href="${page.url}"`));
+      assert.deepEqual([...tabs.matchAll(/href="([^"]*)" aria-current="page"/g)].map(([, link]) => link), [url]);
+    }
+  }
 });
 
 // Easter Sunday as [month, day] (Gregorian calendar).
