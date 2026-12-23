@@ -1,10 +1,11 @@
 // Log upload form. Each log and photo goes to the uploader Worker in its own
 // request, then the form fields are sent with the ids of those uploads and the
-// score comes back. The score that counts is always the Worker's; "Check my log"
-// works out the same one here, without sending anything (log-check.js).
+// score comes back. The score that counts is always the Worker's, but
+// the same one is worked out here before anything is sent (log-check.js), so
+// problems show while they can still be fixed.
 
 import { clearFieldError, fieldError } from './form-errors.js';
-import { checkLogs, showCheck } from './log-check.js';
+import { checkLogs, headline, needsAttention, showCheck } from './log-check.js';
 import { fileItem, has, logPicker, setUpPicker } from './log-files.js';
 import { count, make, problemDetails, scoreDetails } from './log-results.js';
 
@@ -29,17 +30,11 @@ function showActivatorFields() {
   $('activator').hidden = !isActivator();
 }
 $('operatorClass').addEventListener('change', showActivatorFields);
-// A check stops being true as soon as something it read is changed.
-for (const id of ['callsign', 'operatorClass', 'powerClass', 'activationReport']) {
-  $(id).addEventListener('input', () => { $('checked').hidden = true; });
-}
-
 // ---- Messages -------------------------------------------------------------
 
 function clearMessages() {
   $('message').hidden = true;
   $('progress').textContent = '';
-  $('checked').hidden = true; // It no longer matches what is in the form.
   clearFieldError(form);
 }
 
@@ -48,10 +43,92 @@ function showError(text) {
   $('message').hidden = false;
 }
 
+// ---- Checking the log before it is sent ------------------------------------
+
+const CHECK_DELAY = 300; // ms after the last change
+const TIME_TO_NOTICE = 1500; // ms a result must have been on screen to count as seen
+
+let shown = null; // The check on screen: { key, attention, at }.
+let checkTimer = 0;
+
+// What a check reads, or null while something it needs is missing.
+function checkInput() {
+  const entry = {
+    callsign: callsign('callsign'),
+    operatorClass: $('operatorClass').value,
+    powerClass: $('powerClass').value,
+    files: logs.entries.map(({ file }) => file),
+    hasPhoto: isActivator() && photos.length > 0,
+    activationReport: isActivator() ? $('activationReport').value.trim() : '',
+  };
+  return entry.callsign && entry.operatorClass && entry.powerClass && entry.files.length > 0 ? entry : null;
+}
+
+const keyOf = ({ files, activationReport, ...entry }) => JSON.stringify([
+  entry, activationReport !== '', files.map((file) => [file.name, file.size, file.lastModified]),
+]);
+
+function hideCheck() {
+  shown = null;
+  $('checked').hidden = true;
+  $('submit').textContent = 'Submit log';
+}
+
+// Shows the check for what is in the form now, unless it is on screen already.
+async function check() {
+  clearTimeout(checkTimer);
+  const input = checkInput();
+  if (!input) {
+    hideCheck();
+    return;
+  }
+  const key = keyOf(input);
+  if (shown?.key === key) return;
+  const result = await checkLogs(api, input);
+  const now = checkInput();
+  if (!now || keyOf(now) !== key || shown?.key === key) return; // Changed meanwhile, or two checks at once.
+  const attention = needsAttention(result);
+  showCheck($('checked'), result, attention
+    ? 'Your log has not been sent yet. You can fix it and select it again, or submit it as it is.'
+    : 'Your log has not been sent yet. Press Submit log to send it.');
+  $('submit').textContent = attention ? 'Submit anyway' : 'Submit log';
+  $('progress').textContent = `Log checked: ${headline(result)}.`;
+  shown = { key, attention, at: Date.now() };
+}
+
+// After any change to what the check reads.
+function changed() {
+  const input = checkInput();
+  if (shown && (!input || keyOf(input) !== shown.key)) {
+    hideCheck();
+    $('progress').textContent = '';
+  }
+  clearTimeout(checkTimer);
+  // Without the contest dates and park list there is no check, but an entry can still be sent.
+  checkTimer = setTimeout(() => check().catch((error) => console.warn(error)), CHECK_DELAY);
+}
+for (const id of ['callsign', 'operatorClass', 'powerClass', 'activationReport']) $(id).addEventListener('change', changed);
+
+// Whether to stop and let the entrant look first: there is something to fix
+// and they have not had the chance to see it.
+async function shouldStop() {
+  const before = shown;
+  try {
+    await check();
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+  return Boolean(shown?.attention) && (shown !== before || Date.now() - shown.at < TIME_TO_NOTICE);
+}
+
 // ---- Choosing files -------------------------------------------------------
 
 const logs = logPicker({
-  zone: $('log-drop'), input: $('logs'), button: $('choose-logs'), list: $('log-list'), onChange: clearMessages,
+  zone: $('log-drop'), input: $('logs'), button: $('choose-logs'), list: $('log-list'), onChange() {
+    clearMessages();
+    changed();
+  },
 });
 
 function addPhotos(files) {
@@ -74,12 +151,16 @@ function renderPhotos() {
     URL.revokeObjectURL(entry.preview);
     photos = photos.filter((other) => other !== entry);
     clearMessages();
+    changed();
     renderPhotos();
     $('choose-photos').focus();
   })));
 }
 
-setUpPicker($('photo-drop'), $('photos'), $('choose-photos'), addPhotos, clearMessages);
+setUpPicker($('photo-drop'), $('photos'), $('choose-photos'), addPhotos, () => {
+  clearMessages();
+  changed();
+});
 
 // ---- Sending --------------------------------------------------------------
 
@@ -133,13 +214,13 @@ async function photoAsBase64(file) {
   throw new Error(`${file.name} is too large to upload. Please use a smaller photo.`);
 }
 
-// The first thing to fix, as [message, field], or null. A check needs less than an entry.
-function findProblem(checkOnly) {
+// The first thing to fix in the form, as [message, field], or null.
+function findProblem() {
   if (!callsign('callsign')) return ['Please enter your station callsign.', $('callsign')];
-  if (!checkOnly && !EMAIL.test($('email').value.trim())) return ['Please enter a valid email address (e.g., user@domain.com).', $('email')];
+  if (!EMAIL.test($('email').value.trim())) return ['Please enter a valid email address (e.g., user@domain.com).', $('email')];
   if (!$('operatorClass').value) return ['Please select an operator class.', $('operatorClass')];
   if (!$('powerClass').value) return ['Please select a power class.', $('powerClass')];
-  if (!checkOnly && isActivator()) {
+  if (isActivator()) {
     if (callsign('clubCallsign') && !CLUB_CALLSIGN.test(callsign('clubCallsign'))) {
       return ['Please enter a valid club callsign (e.g., W1AW), or leave it empty.', $('clubCallsign')];
     }
@@ -154,13 +235,20 @@ function findProblem(checkOnly) {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearMessages();
-  const problem = findProblem(false);
+  const problem = findProblem();
   if (problem) {
     fieldError(problem[1], problem[0]);
     return;
   }
 
-  // Nothing may change under an upload that is under way.
+  form.inert = true; // Nothing may change under a check or upload that is under way.
+  $('progress').textContent = 'Checking your log…';
+  if (await shouldStop()) {
+    form.inert = false;
+    $('checked').focus();
+    return;
+  }
+
   const sendPhotos = isActivator() ? photos : [];
   const fields = {
     callsign: callsign('callsign'),
@@ -171,7 +259,6 @@ form.addEventListener('submit', async (event) => {
     activationReport: $('activationReport').value,
     photoConsent: photoConsent(),
   };
-  form.inert = true;
   $('submit').disabled = true;
   try {
     const total = logs.entries.length + sendPhotos.length;
@@ -200,35 +287,6 @@ form.addEventListener('submit', async (event) => {
     form.inert = false;
     $('submit').disabled = false;
     if (!$('message').hidden) $('message').focus();
-  }
-});
-
-$('check').addEventListener('click', async () => {
-  clearMessages();
-  const problem = findProblem(true);
-  if (problem) {
-    fieldError(problem[1], problem[0]);
-    return;
-  }
-  form.inert = true;
-  $('progress').textContent = 'Checking your log…';
-  try {
-    const result = await checkLogs(api, {
-      callsign: callsign('callsign'),
-      operatorClass: $('operatorClass').value,
-      powerClass: $('powerClass').value,
-      files: logs.entries.map((entry) => entry.file),
-      hasPhoto: isActivator() && photos.length > 0,
-      activationReport: $('activationReport').value.trim(),
-    });
-    $('progress').textContent = '';
-    showCheck($('checked'), result);
-  } catch (error) {
-    $('progress').textContent = '';
-    showError(error.message);
-  } finally {
-    form.inert = false;
-    (($('checked').hidden) ? $('message') : $('checked')).focus();
   }
 });
 
@@ -342,6 +400,7 @@ $('again').addEventListener('click', () => {
   photos = [];
   renderPhotos();
   showActivatorFields();
+  hideCheck();
   clearMessages();
   $('done').hidden = true;
   form.hidden = false;
