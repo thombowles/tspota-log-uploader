@@ -169,7 +169,7 @@ ${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file
 </p>
 <details><summary>Read the reply</summary>
 <p class="note">It explains the score and the fixes, ready to paste into an email.</p>
-<textarea id="reply" rows="16" readonly aria-label="Reply to ${escapeHtml(s.callsign)}">${escapeHtml(replyText(s, reasons, canResend))}</textarea></details>
+<textarea id="reply" rows="16" readonly aria-label="Reply to ${escapeHtml(s.callsign)}">${escapeHtml(replyText(s, canResend))}</textarea></details>
 
 <h2>What happened</h2>
 ${eventTable(events.results)}
