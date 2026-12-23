@@ -10,6 +10,7 @@
 //   POST /api/files?kind=photo&name=...  body: the image, base64
 //   POST /api/submit                     body: JSON form fields + file ids
 //   POST /api/problem                    body: JSON, a failure seen only by the browser
+//   GET  /api/rules                      what the website's log check needs
 //   GET  /photos.json, /photos/:id       see photos.js
 //   /admin...                            see admin/index.js
 //
@@ -70,6 +71,7 @@ export default {
         return secured(await handleAdmin(request, env, url));
       }
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+      if (request.method === 'GET' && url.pathname === '/api/rules') return await rules(env);
       if (request.method === 'GET' && url.pathname === '/photos.json') return await photoFeed(env, url);
       if (request.method === 'GET' && url.pathname.startsWith('/photos/')) {
         return await publicPhoto(env, url.pathname.slice('/photos/'.length));
@@ -164,6 +166,20 @@ async function readBody(request, limit) {
 
 function hoursAgo(hours) {
   return new Date(Date.now() - hours * 3600_000).toISOString();
+}
+
+// The website checks logs in the visitor's browser with this same scoring code
+// (site/src/assets/log-check.js). These are the parts that live in the database.
+async function rules(env) {
+  const [parkRows, settingRows] = await env.DB.batch([
+    env.DB.prepare('SELECT reference FROM parks ORDER BY reference'),
+    env.DB.prepare('SELECT key, value FROM settings'),
+  ]);
+  if (parkRows.results.length === 0) throw new Error('The park list is empty; add it on the admin page.');
+  const { contestStart, contestEnd, year } = contestWindow(env, settingRows.results);
+  return json({
+    success: true, year, contestStart, contestEnd, hostCallsign: env.HOST_CALLSIGN, parks: parkRows.results.map((row) => row.reference),
+  });
 }
 
 async function uploadFile(request, env, url) {

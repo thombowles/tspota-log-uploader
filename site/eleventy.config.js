@@ -12,7 +12,11 @@ export default function (config) {
 
   // Styles and scripts go in a folder named after their contents, so browsers
   // can keep them for good and still get every change at once.
-  const code = fingerprint("src/assets");
+  // The uploader's own scoring code comes along, so that checking a log on this
+  // site always gives the score the uploader would.
+  const scoring = ["adif.js", "scoring.js", "reasons.js"].map((name) => `../uploader/src/${name}`);
+  const code = fingerprint("src/assets", scoring);
+  for (const path of scoring) config.addPassthroughCopy({ [path]: `assets/${code}/scoring/${path.split("/").pop()}` });
   config.addPassthroughCopy({ "src/assets": "assets" }, { filter: (path) => !isFingerprinted(path) });
   config.addPassthroughCopy({ "src/assets/*.{css,js}": `assets/${code}` });
   config.addTransform("fingerprint", function (content) {

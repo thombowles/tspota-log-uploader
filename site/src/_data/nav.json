@@ -11,7 +11,13 @@
   },
   { "text": "Register", "url": "/register/" },
   { "text": "Activations", "url": "/scheduled-activations/" },
-  { "text": "Log Upload", "url": "/log-upload/" },
+  {
+    "text": "Log Upload", "url": "/log-upload/",
+    "pages": [
+      { "text": "Upload", "url": "/log-upload/" },
+      { "text": "Check my log", "url": "/check-log/" }
+    ]
+  },
   {
     "text": "Scores", "url": "/scores/",
     "pages": [

@@ -76,7 +76,7 @@ FROM submissions WHERE callsign = ? ORDER BY contest_year DESC, submitted_at DES
 ```
 
 Each rejected QSO in `invalid_qsos` is three lines: time, details, reasons. For what a
-reason means and how to fix it, see `explain()` in `uploader/src/admin/explain.js`.
+reason means and how to fix it, see `uploader/src/reasons.js`.
 
 What happened in the last 90 days, refused files and errors included:
 

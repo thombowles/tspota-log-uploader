@@ -87,6 +87,19 @@ test('the park list and contest dates are set on the admin page', async () => {
   assert.match(html, /value="2030-04-13 00:00:00"/);
 });
 
+test('the website can fetch what it needs to check a log in the browser', async () => {
+  const response = await call('/api/rules');
+  assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  assert.deepEqual(await response.json(), {
+    success: true,
+    year: 2030,
+    contestStart: Date.UTC(2030, 3, 13),
+    contestEnd: Date.UTC(2030, 3, 14, 23, 59, 59),
+    hostCallsign: 'K5LRK',
+    parks: ['US-13588', 'US-3001', 'US-3002', 'US-3003'],
+  });
+});
+
 test('uploads are checked', async () => {
   assert.equal((await upload('log', 'notes.txt', HEADER)).status, 400);
   assert.equal((await upload('photo', 'page.jpg', Buffer.from('<html>').toString('base64'))).status, 400);

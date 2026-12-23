@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { calendarFile, googleCalendarLink } from "../lib/calendar.js";
+import { pathToFileURL } from "node:url";
 import { contestDates, logDeadlineUtc } from "../lib/dates.js";
 import { texasShapes } from "../lib/texas.js";
 
@@ -135,4 +136,49 @@ test("pages may reach every service in site.json", () => {
   const connect = headers.match(/connect-src ([^;]*)/)[1];
   const { uploaderUrl, registrationUrl, certificatesUrl } = data("site");
   for (const address of [uploaderUrl, registrationUrl, certificatesUrl]) assert.ok(connect.includes(address));
+});
+
+// Check my log runs in the visitor's browser, on the uploader's own code.
+const built = (name) => {
+  const folder = readdirSync(join(out, "assets")).find((entry) => /^v-[0-9a-f]{10}$/.test(entry));
+  return import(pathToFileURL(join(out, "assets", folder, name)));
+};
+const golden = JSON.parse(readFileSync(join(root, "../uploader/test/fixtures/golden.json"), "utf8"));
+const goldenRules = {
+  year: 2030, contestStart: Date.UTC(2030, 3, 13), contestEnd: Date.UTC(2030, 3, 14, 23, 59, 59), hostCallsign: "K5LRK", parks: golden.parks,
+};
+
+test("a check gives exactly the uploader's score", async () => {
+  const { checkTexts } = await built("log-check.js");
+  const { readLog, scoreSubmission } = await import("../../uploader/src/scoring.js");
+  for (const { name, form, photos, files } of golden.cases) {
+    const entry = { ...form, hasPhoto: photos > 0 };
+    const { score, otherDates } = checkTexts(goldenRules, entry, files);
+    if (otherDates) continue; // Nothing from the contest: see the next test.
+    assert.deepEqual(score, scoreSubmission({
+      ...entry, ...goldenRules, parks: new Set(golden.parks), logs: files.map((file) => readLog(file.name, file.text)),
+    }), name);
+  }
+});
+
+test("a log from another year is checked without its dates", async () => {
+  const { checkTexts } = await built("log-check.js");
+  const entry = { callsign: "K5AAA", operatorClass: "SO", powerClass: "LOW" };
+  const qso = (date, call, park) => `<CALL:5>${call} <STATION_CALLSIGN:5>K5AAA <BAND:3>20M <MODE:3>SSB <QSO_DATE:8>${date} <TIME_ON:4>1500 ${park}<EOR>`;
+  const old = `<EOH>${qso("20290414", "W5AAA", "<SIG_INFO:7>US-3001")}${qso("20290415", "W5AAB", "")}`;
+  const before = checkTexts(goldenRules, entry, [{ name: "old.adi", text: old }]);
+  assert.deepEqual(before.otherDates, [Date.UTC(2029, 3, 14, 15), Date.UTC(2029, 3, 15, 15)]);
+  assert.equal(before.score.totalValidQsos, 1);
+  assert.deepEqual(before.score.invalidQsos.map((one) => one.errors), [["Missing park info in sig_info, APP_N1MM_EXCHANGE1, or comment"]]);
+  // One QSO from the contest is enough for the dates to matter.
+  const mixed = checkTexts(goldenRules, entry, [{ name: "mixed.adi", text: old + qso("20300413", "W5AAC", "<SIG_INFO:7>US-3001") }]);
+  assert.equal(mixed.otherDates, null);
+  assert.equal(mixed.score.totalValidQsos, 1);
+});
+
+test("a check notices the park an entrant was in", async () => {
+  const { checkTexts } = await built("log-check.js");
+  const text = "<EOH><CALL:5>W5AAA <BAND:3>20M <MODE:3>SSB <QSO_DATE:8>20300413 <TIME_ON:4>1500 <MY_SIG_INFO:7>us-3002 <EOR>";
+  const { ownParks } = checkTexts(goldenRules, { callsign: "K5AAA", operatorClass: "SO", powerClass: "LOW" }, [{ name: "a.adi", text }]);
+  assert.deepEqual([...ownParks], [["US-3002", 1]]);
 });
