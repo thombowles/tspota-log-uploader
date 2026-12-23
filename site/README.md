@@ -90,7 +90,7 @@ is read each time someone opens the page, so approving a photo needs no change h
 years. These pages are made when someone opens them, by `worker/`, so that a shared
 link shows the station's own title and results. They use only what is public:
 `src/_data/scores.json`, and the years open for certificates, from the certificates
-Worker. Parks are listed for 2023, 2024 and the years published on the admin site.
+Worker.
 A callsign is one station: earlier callsigns are not linked.
 
 To try them on your own computer, run `npm run dev` in `../certificates/` and

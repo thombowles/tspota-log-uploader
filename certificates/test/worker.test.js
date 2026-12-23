@@ -92,6 +92,26 @@ test('a station over the years shows only open years', async () => {
   assert.deepEqual((await station('W5ZZZ')).years, []);
 });
 
+test("an imported year's parks come from its entry, once each, and only when the year is open", async () => {
+  const entry = (year, imported, parks) => env.DB.prepare(
+    `INSERT INTO submissions (id, submitted_at, contest_year, imported, callsign, email, operator_class, power_class, total_score, cw_qsos, phone_qsos,
+       digital_qsos, total_valid_qsos, qso_points, parks_activated, parks_worked, power_multiplier, parks_worked_multiplier, parks_activated_multiplier,
+       k5lrk_bonus, multi_park_bonus, photo_report_bonus, total_bonus_points, invalid_qso_count)
+     VALUES (?, '', ?, ?, 'W5DDD', 'private@example.com', 'SOTXP', 'LOW', 9, 0, 0, 0, 0, 0, ?, 'US-3009', 1, 1, 1, 0, 0, 0, 0, 0)`,
+  ).bind(crypto.randomUUID(), year, imported, parks).run();
+  const past = (year) => env.DB.prepare(`INSERT INTO past_results (contest_year, callsign, club_callsign, operator_class, total_score, parks_activated, parks_worked, k5lrk_bonus, multi_park_bonus)
+    VALUES (?, 'W5DDD', '', 'SOTXP', 9, 2, 1, 0, 0)`).bind(year).run();
+  await entry(2021, 1, 'US-3001\nUS-3001');
+  await entry(2021, 0, 'US-3555');
+  await entry(2020, 1, 'US-3002');
+  await Promise.all([past(2021), past(2020), open(2021)]);
+  const text = await (await call('/api/station?callsign=W5DDD')).text();
+  assert.doesNotMatch(text, /private/);
+  assert.deepEqual(JSON.parse(text).years.map(({ year, parksActivated, parksWorked }) => ({ year, parksActivated, parksWorked })), [
+    { year: 2021, parksActivated: ['US-3001'], parksWorked: ['US-3009'] },
+  ]);
+});
+
 test('the old admin address leads to the new one', async () => {
   const response = await call('/admin', { redirect: 'manual' });
   assert.equal(response.status, 302);
