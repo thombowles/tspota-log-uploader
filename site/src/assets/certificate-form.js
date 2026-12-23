@@ -21,6 +21,10 @@ try {
   const years = await get('/api/years');
   $('year').append(...years.map((year) => new Option(year, year)));
   button.disabled = years.length === 0;
+  // A station's page links here with both filled in.
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('callsign')) $('callsign').value = asked.get('callsign').slice(0, 15);
+  if (years.includes(Number(asked.get('year')))) $('year').value = asked.get('year');
   if (years.length === 0) say('There are no certificates to download yet.');
 } catch (error) {
   say(explain(error), true);

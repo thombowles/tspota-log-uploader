@@ -3,6 +3,7 @@ layout: text.njk
 title: Scores
 pageClass: wide
 ---
+{% macro station(call) %}<a href="/stations/{{ call }}">{{ call }}</a>{% endmacro -%}
 <p><a class="button" href="/scores/certificate-download/">Download your certificate</a></p>
 <nav class="contents" id="years" data-feed="{{ site.uploaderUrl }}/results.json" aria-label="Contest years"><ul>{% for season in scores %}<li><a href="#season-{{ season.year }}">{{ season.year }}</a></li>{% endfor %}</ul></nav>
 
@@ -18,7 +19,7 @@ pageClass: wide
         <thead class="visually-hidden"><tr><th scope="col">Place</th><th scope="col">Station</th><th scope="col">Points</th></tr></thead>
         <tbody>
         {% for r in group.results %}
-        <tr><td>{{ r.place }}</td><td><strong>{{ r.call }}</strong>{% if r.class %} ({{ r.class }}){% endif %}{% if r.name %}<br><small>{{ r.name }}</small>{% endif %}</td><td class="num">{{ r.score | number }} pts</td></tr>
+        <tr><td>{{ r.place }}</td><td><strong>{{ station(r.call) }}</strong>{% if r.class %} ({{ r.class }}){% endif %}{% if r.name %}<br><small>{{ r.name }}</small>{% endif %}</td><td class="num">{{ r.score | number }} pts</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -40,7 +41,7 @@ pageClass: wide
         <table>
           <thead class="visually-hidden"><tr><th scope="col">Station</th><th scope="col">Points</th></tr></thead>
           <tbody>
-          {% for r in group.results %}<tr><td>{{ r.call }}</td><td class="num">{{ r.score | number }}</td></tr>
+          {% for r in group.results %}<tr><td>{{ station(r.call) }}</td><td class="num">{{ r.score | number }}</td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -54,12 +55,12 @@ pageClass: wide
   <table class="ranked">
     <thead><tr><th scope="col">Rank</th><th scope="col">Callsign</th><th scope="col">Park</th><th scope="col" class="num">Score</th></tr></thead>
     <tbody>
-    {% for r in season.ranked %}<tr><td>{{ loop.index }}</td><td>{{ r.call }}</td><td>{{ r.parks | join(", ") }}</td><td class="num">{{ r.score | number }}</td></tr>
+    {% for r in season.ranked %}<tr><td>{{ loop.index }}</td><td>{{ station(r.call) }}</td><td>{{ r.parks | join(", ") }}</td><td class="num">{{ r.score | number }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
-  {% if season.checkLogsOnly %}<p><strong>Logs received but not Cabrillo (check log only):</strong> {{ season.checkLogsOnly | join(", ") }}</p>{% endif %}
-  {% if season.hostCertificates %}<p><strong>K5LRK certificates:</strong> {{ season.hostCertificates | join(", ") }}</p>{% endif %}
+  {% if season.checkLogsOnly %}<p><strong>Logs received but not Cabrillo (check log only):</strong> {% for call in season.checkLogsOnly %}{{ station(call) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if season.hostCertificates %}<p><strong>K5LRK certificates:</strong> {% for call in season.hostCertificates %}{{ station(call) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 {% endif %}
 </section>
 {% endfor %}

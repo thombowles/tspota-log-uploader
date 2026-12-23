@@ -112,6 +112,8 @@ test("every internal link and image leads somewhere", () => {
   for (const page of pages) {
     const inSrcsets = [...read(page).matchAll(/srcset="([^"]*)"/g)].flatMap(([, set]) => set.split(", ").map((part) => ["", part.split(" ")[0]]));
     for (const [, link] of [...read(page).matchAll(/(?:href|src)="([/#][^"]*)"/g), ...inSrcsets]) {
+      // Station pages are made by worker/index.js; see station.test.js.
+      if (/^\/stations\/[A-Z0-9]/.test(link)) continue;
       const [path, id] = link.split("#");
       const target = path === "" ? page : path.endsWith("/") ? join(path, "index.html") : path;
       if (!existsSync(join(out, target))) broken.push(`${page}: ${link}`);

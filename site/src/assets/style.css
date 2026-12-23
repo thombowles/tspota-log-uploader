@@ -132,6 +132,14 @@ th { background: var(--sand); }
 .places td:first-child { width: 3.5rem; }
 .season { border-top: 1px solid var(--line); margin-top: 2.5rem; }
 .season details { margin-top: 1.5rem; }
+.place { font-size: 1.15rem; }
+.station { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: .5rem 1.5rem; margin: 1rem 0 1.25rem; }
+.station :is(dt, dd) { margin: 0; }
+.station dt { color: #595959; }
+.station ul { margin: 0; padding: 0; list-style: none; }
+.station li + li { margin-top: .2rem; }
+.ref { color: #595959; font-size: .9rem; white-space: nowrap; }
+.another { padding-top: 2rem; border-top: 1px solid var(--line); }
 summary { cursor: pointer; font-weight: 600; color: var(--green-mid); padding: .5rem 0; }
 
 .directory-tools label { font-weight: 600; }
@@ -254,6 +262,8 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
   .calendar p { flex: 1 0 100%; }
   .calendar .button { padding-inline: 1rem; }
   .score-grid h3 { min-height: 0; }
+  .station { grid-template-columns: 1fr; gap: 0; }
+  .station dd { margin-bottom: .75rem; }
   /* Each activation becomes a card. */
   .sortable { min-width: 0; font-size: .95rem; }
   .sortable, .sortable tbody { display: block; }
