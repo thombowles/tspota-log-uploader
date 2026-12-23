@@ -1,6 +1,7 @@
 import { fingerprint, isFingerprinted } from "./lib/fingerprint.js";
 import { makePhotos, srcset } from "./lib/photos.js";
 import { headers } from "./lib/headers.js";
+import { writeTexas } from "./lib/texas.js";
 import site from "./src/_data/site.json" with { type: "json" };
 import { IdAttributePlugin } from "@11ty/eleventy";
 import { central, contestDates, logDeadlineUtc } from "./lib/dates.js";
@@ -21,6 +22,7 @@ export default function (config) {
   config.addPassthroughCopy({ "src/_redirects": "_redirects" });
   config.on("eleventy.after", async ({ directories }) => {
     headers(directories.output, site, code);
+    writeTexas(directories.output);
     await makePhotos("src/assets/img/carousel", `${directories.output}/assets/img/carousel`);
   });
   for (const [pkg, weights] of [["open-sans", [400, 600, 700]], ["roboto", [500, 700]]]) {
@@ -38,6 +40,11 @@ export default function (config) {
     ["@fontsource/roboto/files/roboto-latin-700-normal.woff", "roboto-700.woff"],
   ]) {
     config.addPassthroughCopy({ [`node_modules/${source}`]: `assets/pdf/${name}` });
+  }
+
+  // For the park map.
+  for (const name of ["leaflet.js", "leaflet.css"]) {
+    config.addPassthroughCopy({ [`node_modules/leaflet/dist/${name}`]: `assets/map/${name}` });
   }
 
   config.addFilter("contestDates", contestDates);

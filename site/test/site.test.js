@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contestDates, logDeadlineUtc } from "../lib/dates.js";
+import { texasShapes } from "../lib/texas.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const out = join(root, "_site");
@@ -57,6 +58,19 @@ test("park references are well formed and unique", () => {
   const refs = data("parks").map((park) => park.ref);
   assert.equal(new Set(refs).size, refs.length);
   for (const ref of refs) assert.match(ref, /^US-\d{4,5}$/);
+});
+
+test("every park is on the map, inside Texas", () => {
+  const { type, coordinates } = texasShapes().texas;
+  const outlines = (type === "Polygon" ? [coordinates] : coordinates).map(([outline]) => outline);
+  const inside = (outline, { lon, lat }) => outline.reduce((within, [x, y], i) => {
+    const [x2, y2] = outline.at(i - 1);
+    return (y > lat) !== (y2 > lat) && lon < ((x2 - x) * (lat - y)) / (y2 - y) + x ? !within : within;
+  }, false);
+  const outsideTexas = data("parks").filter((park) => !outlines.some((outline) => inside(outline, park)));
+  assert.deepEqual(outsideTexas.map((park) => park.ref), []);
+  const places = data("parks").map((park) => `${park.lat},${park.lon}`);
+  assert.equal(new Set(places).size, places.length);
 });
 
 test("every internal link and image leads somewhere", () => {

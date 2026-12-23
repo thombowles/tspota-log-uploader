@@ -205,4 +205,13 @@ $('again').addEventListener('click', () => {
   $('callsign').focus();
 });
 
-addLocation();
+const first = addLocation();
+// The park map links here with a park already chosen.
+const chosen = new URLSearchParams(location.search).get('park');
+if (chosen) {
+  parksLoaded.then(() => {
+    const park = first.querySelector('.park');
+    const found = findPark(chosen);
+    if (found && !park.value) park.value = found.label;
+  }, () => {});
+}
