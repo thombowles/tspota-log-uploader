@@ -184,3 +184,15 @@ test("a check notices the park an entrant was in", async () => {
   const { ownParks } = checkTexts(goldenRules, { callsign: "K5AAA", operatorClass: "SO", powerClass: "LOW" }, [{ name: "a.adi", text }]);
   assert.deepEqual([...ownParks], [["US-3002", 1]]);
 });
+
+test("only a log with something to fix asks for attention", async () => {
+  const { checkTexts, needsAttention } = await built("log-check.js");
+  const qso = (call, extra = "<MODE:3>SSB <SIG_INFO:7>US-3001 ") => `<CALL:5>${call} <STATION_CALLSIGN:5>K5AAA <BAND:3>20M <QSO_DATE:8>20300413 <TIME_ON:4>1500 ${extra}<EOR>`;
+  const check = (...qsos) => needsAttention(checkTexts(goldenRules, { callsign: "K5AAA", operatorClass: "SO", powerClass: "LOW" }, [{ name: "a.adi", text: `<EOH>${qsos.join("")}` }]));
+  assert.equal(check(qso("W5AAA")), false);
+  assert.equal(check(qso("W5AAA"), qso("W5AAA")), false); // A duplicate is nothing to fix.
+  assert.equal(check(qso("W5AAA"), qso("W5AAB", "<MODE:3>SSB ")), true);
+  assert.equal(check(qso("W5AAA"), qso("W5AAB", "<SIG_INFO:7>US-3001 ")), true); // No mode, no points.
+  assert.equal(check(qso("W5AAA").replace("20300413", "20290413")), true);
+  assert.equal(check(), true);
+});

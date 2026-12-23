@@ -45,7 +45,7 @@ form.addEventListener('submit', async (event) => {
       powerClass: $('powerClass').value,
       files: logs.entries.map((entry) => entry.file),
     });
-    showCheck($('checked'), result);
+    showCheck($('checked'), result, 'This was only a check. Nothing was sent or saved.');
     $('next').hidden = false;
   } catch (error) {
     $('message').textContent = error.message;
