@@ -88,7 +88,7 @@ To let admins sign in with Google, see [Signing in](#signing-in).
 The form is the Log Upload page of the website in [`../site/`](../site/README.md),
 which finds this Worker through `uploaderUrl` in `site/src/_data/site.json`.
 Opening this Worker's own address leads there; if the website's address changes,
-change `public/_redirects`. A custom domain can be attached later in the
+change `public/_redirects` and `SITE_URL` in `wrangler.jsonc`. A custom domain can be attached later in the
 Cloudflare dashboard.
 
 When updating a site that is already deployed, run `npm run db:remote` before
@@ -115,7 +115,9 @@ submission from each station counts.
   problems, and the score check. All but the score check download as CSV.
 - **Photos**: photos to review. "Add to website" publishes one; "Take off
   website" withdraws it.
-- **Certificates**: opens a year's certificates on the website once its scores are
+- **Publish results**: puts a year's final scores and certificates on the website, or
+  takes them back. See [below](#publishing-results).
+- **Certificates**: which years are open on the website once their scores are
   final, and imports older results.
 - **Activity**: entries, refused files, errors and score changes from the last
   90 days, and logs uploaded but never submitted, searchable by callsign.
@@ -164,6 +166,25 @@ Google sign-in ever breaks.
    open each one to save its new score. Scores never change on their own.
 
 An entry can only be checked again while the contest dates are set for its year.
+
+### Publishing results
+
+After the log deadline, open Publish results, look through the places, and press
+the button. The scores appear on the website's Scores page and the certificates
+for that year open, both from the same copy of the results. "Take off the website"
+undoes both.
+
+- Nothing about a year is public before that, and nothing public changes
+  afterwards by itself. If an entry arrives or a score is corrected later, the page
+  lists the difference, and publishing again updates the website.
+- A station's newest entry counts, as the rules say. The page lists every station
+  that sent several, and marks those with different email addresses. "Count this
+  one" there, or on an entry's own page, makes another entry count, also when the
+  station sends more; choosing the newest goes back to the rule.
+- Entries with no points are left out, as in 2026.
+- `GET /results.json` is what the website reads: callsigns, scores and places,
+  never email addresses. Browsers may keep it for a minute.
+- The results for 2023 to 2026 are built into the website and cannot be changed here.
 
 ### Past years
 
@@ -245,6 +266,7 @@ the repository; delete that folder to start again.
 | `src/scoring.js` | Contest rules: which QSOs count, and the score |
 | `src/submissions.js` | Stored submissions, and scoring one again |
 | `src/photos.js` | Approved photos, public |
+| `src/results.js` | Ranking, and the published results, public |
 | `src/events.js` | Activity log |
 | `src/admin/` | Admin pages; `signin.js` decides who gets in |
 | `src/settings.js` | Contest dates |

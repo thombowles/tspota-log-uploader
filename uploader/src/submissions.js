@@ -6,12 +6,12 @@ import { fileErrorsText, invalidQsosText, scoreSubmission } from './scoring.js';
 // The invalid-QSO list saved with a submission stops here; the count is always exact.
 const MAX_STORED_INVALID_QSOS = 3000;
 
-// SQL: `s` is the submission that counts for its callsign and year: the newest,
-// or in a year imported from the spreadsheet, the imported one.
+// SQL: `s` is the submission that counts for its callsign and year: the one an
+// admin chose, else the newest. In a year imported from the spreadsheet, the imported one.
 export const CURRENT = `(s.imported = 1 OR (
   NOT EXISTS (SELECT 1 FROM submissions WHERE contest_year = s.contest_year AND imported = 1)
   AND s.id = (SELECT id FROM submissions WHERE contest_year = s.contest_year AND callsign = s.callsign
-    ORDER BY submitted_at DESC, rowid DESC LIMIT 1)))`;
+    ORDER BY picked DESC, submitted_at DESC, rowid DESC LIMIT 1)))`;
 
 // The reasons for each rejected QSO, read back from the stored text (see
 // invalidQsosText): each QSO is three lines, the last being its reasons.

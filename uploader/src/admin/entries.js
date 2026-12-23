@@ -9,6 +9,7 @@ import {
 import {
   count, csv, escapeHtml, number, page, pickYear, redirect, table, utc, when,
 } from './html.js';
+import { pickForm } from './results.js';
 
 export async function entriesPage(env, url) {
   const { year, picker } = await pickYear(env, url);
@@ -99,13 +100,14 @@ export async function submissionPage(env, url, id) {
   const permission = { 1: 'Yes', 0: 'No' }[s.photo_consent] || 'Not asked';
   const base = `/admin/submission/${escapeHtml(s.id)}`;
 
-  const [events, newer] = await env.DB.batch([
+  const [events, newer, finalYear] = await env.DB.batch([
     env.DB.prepare('SELECT at, message, file_name FROM events WHERE callsign = ? ORDER BY id DESC LIMIT 6').bind(s.callsign),
     env.DB.prepare(
       `SELECT n.id FROM submissions s JOIN submissions n ON n.contest_year = s.contest_year AND n.callsign = s.callsign
        WHERE s.id = ? AND NOT ${CURRENT} AND n.id = (SELECT id FROM submissions WHERE contest_year = s.contest_year AND callsign = s.callsign
-         ORDER BY imported DESC, submitted_at DESC, rowid DESC LIMIT 1)`,
+         ORDER BY imported DESC, picked DESC, submitted_at DESC, rowid DESC LIMIT 1)`,
     ).bind(s.id),
+    env.DB.prepare('SELECT 1 FROM submissions WHERE contest_year = ? AND imported = 1 LIMIT 1').bind(s.contest_year),
   ]);
 
   let check = '';
@@ -122,7 +124,7 @@ export async function submissionPage(env, url, id) {
 
   return page(env, `${s.callsign}, ${count(s.total_score, 'point')}`, 'entries', url, `
 <p class="back"><a href="/admin/entries?year=${s.contest_year}">← Entries, ${s.contest_year}</a></p>
-${newer.results.length > 0 ? `<p class="notice">This entry does not count. <a href="/admin/submission/${escapeHtml(newer.results[0].id)}">See the one that does</a>.</p>` : ''}
+${newer.results.length > 0 ? `<p class="notice">This entry does not count. <a href="/admin/submission/${escapeHtml(newer.results[0].id)}">See the one that does</a>.</p>${finalYear.results.length > 0 ? '' : `<div class="actions">${pickForm(s)}</div>`}` : ''}
 ${check}
 <div class="cards">
 <section class="card">

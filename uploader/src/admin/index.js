@@ -17,6 +17,8 @@
 //   POST /admin/photos/:id             publish, skip or take down a photo
 //   GET  /admin/certificates           years with certificates          certificates.js
 //   POST /admin/certificates/year, /admin/certificates/import
+//   GET  /admin/results                publish a year's results       results.js
+//   POST /admin/results/publish, /admin/results/withdraw, /admin/submission/:id/count
 //   GET  /admin/activity               uploads, errors, score changes   activity.js
 //   GET  /admin/settings               contest dates and park list      settings.js
 //   POST /admin/settings, /admin/parks, /admin/parks/update
@@ -39,6 +41,9 @@ import {
   exportRegistrations, importRegistrations, registrationsPage, removeRegistration,
 } from './registrations.js';
 import { reportsPage } from './reports.js';
+import {
+  countEntry, publishResults, resultsPage, withdrawResults,
+} from './results.js';
 import {
   saveParks, saveSettings, settingsPage, updateParksNow,
 } from './settings.js';
@@ -64,6 +69,7 @@ export async function handleAdmin(request, workerEnv, url) {
     if (section === 'submission' && action === 'check') return checkJson(env, id);
     if (section === 'file') return fileDownload(env, id);
     if (section === 'reports') return reportsPage(env, url, id);
+    if (section === 'results') return resultsPage(env, url);
     if (section === 'photos') return photosPage(env, url);
     if (section === 'activity') return activityPage(env, url);
     if (section === 'backups') return id ? backupDownload(env, id) : backupsPage(env, url);
@@ -82,6 +88,9 @@ export async function handleAdmin(request, workerEnv, url) {
     if (section === 'registrations' && id === 'import') return importRegistrations(env, form);
     if (section === 'certificates' && id === 'year') return setCertificateYear(env, form);
     if (section === 'certificates' && id === 'import') return importResults(env, form);
+    if (section === 'results' && id === 'publish') return publishResults(env, form);
+    if (section === 'results' && id === 'withdraw') return withdrawResults(env, form);
+    if (section === 'submission' && action === 'count') return countEntry(env, id);
     if (section === 'photos' && id) return reviewPhoto(env, form, id);
     if (section === 'submission' && action === 'rescore') return saveRescore(env, id);
   }

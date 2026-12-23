@@ -13,7 +13,6 @@ Change these, then run `npm test`. Page wording rarely needs to change.
 | Contest year, start and end (UTC), log deadline, date the rules last changed | `src/_data/contest.json` |
 | Rules wording | `src/rules.md` |
 | Parks that count | `src/_data/parks.json` |
-| Scores: add the new year at the top of the list | `src/_data/scores.json` |
 
 Every page that shows the contest year or dates, the rules included, takes them
 from `contest.json`. The home page also changes its
@@ -28,8 +27,9 @@ These live outside this site and need their own yearly update:
 - Registration needs nothing once `registrationUrl` is set (below). Before that,
   last year's rows have to be moved to the archive tab of the "TSPOTA Activator
   Registrations" spreadsheet.
-- Certificates: open the new year on the certificates admin page when scores are
-  final.
+- Scores and certificates: when scores are final, publish them on the admin site,
+  under [Publish results](../uploader/README.md#publishing-results). The Scores page
+  shows them above 2023 to 2026, which are in `src/_data/scores.json`.
 
 ## Everything else
 

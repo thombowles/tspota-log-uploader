@@ -38,9 +38,9 @@ database.
 
 ## Each year
 
-When the scores are final, open Certificates on the admin site and press **Open**
-for that year. The
-results come straight from the log uploader; nothing has to be copied.
+Certificates open together with the scores, under
+[Publish results](../uploader/README.md#publishing-results) on the admin site. They show the
+results as published; nothing has to be copied.
 
 ## Changing the certificate
 

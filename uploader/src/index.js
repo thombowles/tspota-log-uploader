@@ -11,6 +11,7 @@
 //   POST /api/submit                     body: JSON form fields + file ids
 //   POST /api/problem                    body: JSON, a failure seen only by the browser
 //   GET  /photos.json, /photos/:id       see photos.js
+//   GET  /results.json                   see results.js
 //   /admin...                            see admin/index.js
 //
 // Every night it also copies the database to a second place (backup.js), and
@@ -22,6 +23,7 @@ import { cleanCallsign, pruneEventsStatement, recordEvent } from './events.js';
 import { secured, withinLimit } from './limits.js';
 import { updateParks } from './park-updates.js';
 import { photoFeed, publicPhoto } from './photos.js';
+import { resultsFeed } from './results.js';
 import { contestWindow } from './settings.js';
 import { OPERATOR_CLASSES, POWER_MULTIPLIERS, readLog, scoreSubmission } from './scoring.js';
 import { parseLogRow, scoreColumns } from './submissions.js';
@@ -71,6 +73,7 @@ export default {
       }
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method === 'GET' && url.pathname === '/photos.json') return await photoFeed(env, url);
+      if (request.method === 'GET' && url.pathname === '/results.json') return await resultsFeed(env);
       if (request.method === 'GET' && url.pathname.startsWith('/photos/')) {
         return await publicPhoto(env, url.pathname.slice('/photos/'.length));
       }
