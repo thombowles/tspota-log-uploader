@@ -294,10 +294,19 @@ check again before relying on them.
 | D1 row size | 2 MB | A log file can be up to 1.5 MB, a photo about 1.1 MB after scaling |
 | D1 rows written | 100,000 a day | A handful per submission |
 
-CPU is the one to watch. Timed with Node.js on a development machine, starting
-cold each time, reading a typical log takes 1–2 ms, and the largest logs from
-the 2026 contest (about 850 QSOs, or 600 KB) take roughly 5–6 ms. This has not
-been measured on Cloudflare itself. If a log is too large for the limit the
+CPU is the one to watch. Measured on Cloudflare in December 2026 with the
+[contest rehearsal](../rehearsal/README.md):
+
+| Request | CPU |
+| --- | --- |
+| Uploading or submitting a typical log | 2 ms, at most 7 ms |
+| Uploading a photo | 6 ms, at most 9 ms |
+| Uploading the largest log of the 2026 contest (600 KB) | 11–14 ms |
+| Uploading a log of the largest size allowed (1.5 MB, 8,500 QSOs) | 47–55 ms |
+
+Cloudflare lets a Worker run over now and then, and stops it only when it does
+so all the time. In the rehearsal it answered every one of the large logs, 35
+in a row, with the right score. If it ever does stop one, the
 upload fails with a Cloudflare error; the remedies are to split the log into
 smaller files, or to move to the paid plan, which raises the limit.
 

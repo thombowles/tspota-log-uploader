@@ -22,6 +22,8 @@ const MAX_LOG = 1_500_000; // the uploader's limit
 
 export const FULL = {
   stations: 60, atOnce: 8, repeats: 5, registrations: 40, backupRuns: 25, updateParks: true,
+  // Cloudflare takes one write a second for the same key. The live backup runs every five minutes.
+  pause: 1500,
 };
 
 /**
@@ -55,7 +57,7 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
     cases.set(name, record);
     record.times.push(performance.now() - started);
     record.statuses[status] = (record.statuses[status] || 0) + 1;
-    if (!expect.includes(status)) problems.push(`${name}: ${status} ${text.replace(/\s+/g, ' ').slice(0, 160)}`);
+    if (!expect.includes(status)) problems.push(`${name}: ${status} ${text.replace(/<[^>]*>|\s+/g, ' ').slice(0, 160)}`);
     try {
       return { status, text, data: JSON.parse(text) };
     } catch {
@@ -68,9 +70,12 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
   const adminPost = (name, address, fields) => call(name, 'POST', address, { body: new URLSearchParams(fields), headers: { ...admin, origin }, expect: [303] });
   const sql = (statements) => post('set-up', '/rehearsal/sql', statements);
 
+  const pause = () => new Promise((resolve) => setTimeout(resolve, plan.pause || 0));
+
   async function empty() {
     const tables = (await sql(["SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'"])).data || [];
     if (tables.length > 0) await sql(tables.map(({ name }) => `DROP TABLE "${name}"`));
+    await pause();
     while ((await post('set-up', '/rehearsal/empty-backups')).data > 0);
   }
 
@@ -195,6 +200,7 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
   // 7. The night: backups, then the weekly park update from POTA.
   for (let run = 0; run < plan.backupRuns; run++) {
     if ((await post('backup', '/rehearsal/backup')).data === false) break;
+    await pause();
   }
   if (plan.updateParks) {
     await adminPost('park update from POTA', '/admin/parks/update', {});
