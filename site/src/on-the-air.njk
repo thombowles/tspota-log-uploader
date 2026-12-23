@@ -1,0 +1,62 @@
+---
+layout: text.njk
+pageClass: wide
+title: On the Air Now
+description: During the TSPOTA contest, see which stations are on the air from Texas state parks right now, with frequency and mode.
+---
+{% set dates = contest | contestDates %}
+<div id="on-the-air" data-api="{{ site.registrationUrl }}">
+  <p id="air-status" role="status">Loading…</p>
+
+  <div data-air="before" hidden>
+    <p>This page comes alive when the contest starts, <strong>{{ dates.start.date }} at {{ dates.start.time }}</strong>. It will list every station spotted at a contest park, with its frequency and mode, until the contest ends on {{ dates.end.date }} at {{ dates.end.time }}.</p>
+    <div class="ways">
+      <div>
+        <h2>Hunting?</h2>
+        <p>Plan ahead: see which parks will be on the air, on which days and modes.</p>
+        <p><a class="button" href="/park-map/">See the park map</a></p>
+      </div>
+      <div>
+        <h2>Activating?</h2>
+        <p>Register your park. During the contest, spot yourself on <a href="https://pota.app/">pota.app</a> and you will appear here.</p>
+        <p><a class="button" href="/register/">Register</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div data-air="after" hidden>
+    <p>The {{ contest.year }} contest has ended. Thanks for taking part! Logs are due {{ dates.deadline }}.</p>
+    <p class="actions"><a class="button" href="/log-upload/">Upload your log</a> <a class="button secondary" href="/scores/">See the scores</a></p>
+  </div>
+
+  <div data-air="during" hidden>
+    <form class="map-filters">
+      <label>Mode
+        <select id="air-mode">
+          <option value="">Any mode</option>
+          <option>SSB</option>
+          <option>CW</option>
+          <option>Digital</option>
+        </select>
+      </label>
+      <label>Band
+        <select id="air-band"><option value="">Any band</option></select>
+      </label>
+    </form>
+    <div class="map-columns">
+      <div class="map-side">
+        <div class="map" id="map" data-cities="{{ cities | dump }}" data-parks="{{ parks | dump }}" hidden></div>
+        <ul class="map-legend">
+          <li><span class="pin claimed"></span> On the air</li>
+          <li><span class="pin quiet"></span> Not spotted now</li>
+        </ul>
+      </div>
+      <ul class="park-list" id="air-list"></ul>
+    </div>
+    <p class="help">From the spots at <a href="https://pota.app/">pota.app</a>, updated every two minutes. A station disappears about 30 minutes after its last spot. Activators: spot yourself there to appear here.</p>
+  </div>
+</div>
+<noscript><p>This page needs JavaScript. You can see the <a href="https://pota.app/">spots at pota.app</a> instead.</p></noscript>
+<link rel="stylesheet" href="/assets/map/leaflet.css">
+<script src="/assets/map/leaflet.js" defer></script>
+<script type="module" src="/assets/on-the-air.js"></script>

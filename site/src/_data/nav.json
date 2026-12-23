@@ -10,7 +10,13 @@
     ]
   },
   { "text": "Register", "url": "/register/" },
-  { "text": "Activations", "url": "/scheduled-activations/" },
+  {
+    "text": "Activations", "url": "/scheduled-activations/",
+    "pages": [
+      { "text": "Scheduled", "url": "/scheduled-activations/" },
+      { "text": "On the air now", "url": "/on-the-air/" }
+    ]
+  },
   { "text": "Log Upload", "url": "/log-upload/" },
   {
     "text": "Scores", "url": "/scores/",
