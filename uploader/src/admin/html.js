@@ -14,9 +14,13 @@ const MENU = [
   ]],
   ['Results', [
     ['reports', '/admin/reports', 'Reports', true],
+    ['results', '/admin/results', 'Publish results', true],
     ['certificates', '/admin/certificates', 'Certificates'],
   ]],
-  ['Support', [['activity', '/admin/activity', 'Activity']]],
+  ['Support', [
+    ['support', '/admin/support', 'Answer an email'],
+    ['activity', '/admin/activity', 'Activity'],
+  ]],
   ['Setup', [
     ['settings', '/admin/settings', 'Dates and parks'],
     ['admins', '/admin/admins', 'Admins'],

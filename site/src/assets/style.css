@@ -33,6 +33,8 @@ code, .prose a { overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem Roboto, system-ui, sans-serif; color: #fff; text-decoration: none; }
 .brand img { flex: none; width: 3.25rem; height: auto; padding: 2px; border-radius: 5px; background: #fff; }
 .site-header ul { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+/* In the phone menu only; wider screens have the tabs. */
+.site-header ul ul { display: none; }
 .site-header nav a { display: block; padding: .35rem 0; color: #e4ece8; text-decoration: none; }
 .site-header nav a:hover { text-decoration: underline; }
 .site-header nav a[aria-current] { font-weight: 700; color: #fff; box-shadow: inset 0 -3px var(--star); }
@@ -51,6 +53,14 @@ code, .prose a { overflow-wrap: anywhere; }
 .page-title h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.5rem); }
 .page-title h1::after { content: ""; display: block; width: 4rem; height: 4px; margin: .6rem 0 0; background: var(--copper); }
 .page-title p { margin: 0; font-weight: 700; }
+
+/* The pages of one menu entry. */
+.page-title:has(.tabs) { padding-bottom: 0; }
+.tabs { margin-top: 1.1rem; }
+.tabs ul { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 0; padding: 0; list-style: none; }
+.tabs a { display: block; padding: .6rem 0; color: var(--green-mid); font-weight: 600; text-decoration: none; }
+.tabs a:hover { text-decoration: underline; }
+.tabs a[aria-current] { box-shadow: inset 0 -4px var(--green); color: var(--green); }
 
 .hero { position: relative; isolation: isolate; color: #fff; background: var(--green); overflow: hidden; }
 .hero-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
@@ -73,6 +83,12 @@ code, .prose a { overflow-wrap: anywhere; }
 .facts div + div { border-left: 1px solid var(--line); }
 .facts :is(dt, dd) { margin: 0; color: #595959; font-size: .9rem; }
 .facts dt + dd { color: var(--green); font: 700 1.2rem/1.4 Roboto, system-ui, sans-serif; }
+
+.calendar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.calendar[hidden] { display: none; }
+.calendar p { margin: 0; font-weight: 600; }
+.facts + .calendar { justify-content: center; text-align: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); }
+.rules .calendar { margin-top: 1.25rem; }
 
 .band { padding: 2rem 1.5rem; background: var(--green-mid); }
 .band h2 { margin: 0; color: #fff; }
@@ -116,6 +132,14 @@ th { background: var(--sand); }
 .places td:first-child { width: 3.5rem; }
 .season { border-top: 1px solid var(--line); margin-top: 2.5rem; }
 .season details { margin-top: 1.5rem; }
+.place { font-size: 1.15rem; }
+.station { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: .5rem 1.5rem; margin: 1rem 0 1.25rem; }
+.station :is(dt, dd) { margin: 0; }
+.station dt { color: #595959; }
+.station ul { margin: 0; padding: 0; list-style: none; }
+.station li + li { margin-top: .2rem; }
+.ref { color: #595959; font-size: .9rem; white-space: nowrap; }
+.another { padding-top: 2rem; border-top: 1px solid var(--line); }
 summary { cursor: pointer; font-weight: 600; color: var(--green-mid); padding: .5rem 0; }
 
 .directory-tools label { font-weight: 600; }
@@ -158,6 +182,9 @@ button.button:disabled { opacity: .6; cursor: default; }
 .score .help { margin: 0; }
 .score :is(dt, dd):nth-last-child(-n+2) { font-size: 1.2rem; font-weight: 700; }
 .reasons { padding-left: 1.25rem; }
+.reasons summary { padding: .25rem 0; font-size: .9rem; }
+.qsos { max-height: 16rem; margin: 0 0 .5rem; padding: 0; overflow-y: auto; list-style: none; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.qsos li + li { margin-top: .2rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .form-done h2 { margin-top: 1rem; }
 .form-done { max-width: 40rem; padding: .25rem 1rem; border: 1px solid #7fa884; border-radius: 4px; background: #eef6ef; }
@@ -218,6 +245,7 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
   .site-header nav { display: none; width: 100%; max-height: calc(100dvh - 4.5rem); overflow-y: auto; }
   .menu-button[aria-expanded="true"] + nav { display: block; }
   .site-header nav ul { display: block; }
+  .site-header nav ul ul { padding-left: 1.25rem; }
   .site-header nav a, .site-header nav a[aria-current] { padding: .6rem 0; border-top: 1px solid var(--green-mid); box-shadow: none; }
 }
 @media (max-width: 40rem) {
@@ -231,7 +259,11 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
   .facts { grid-template-columns: 1fr; }
   .facts div { padding: .7rem 1rem; }
   .facts div + div { border-top: 1px solid var(--line); border-left: 0; }
+  .calendar p { flex: 1 0 100%; }
+  .calendar .button { padding-inline: 1rem; }
   .score-grid h3 { min-height: 0; }
+  .station { grid-template-columns: 1fr; gap: 0; }
+  .station dd { margin-bottom: .75rem; }
   /* Each activation becomes a card. */
   .sortable { min-width: 0; font-size: .95rem; }
   .sortable, .sortable tbody { display: block; }
@@ -249,6 +281,58 @@ button.link { font: inherit; border: 0; padding: 0; background: none; color: var
 }
 @media (prefers-reduced-motion: reduce) { .carousel ul { scroll-behavior: auto; } }
 @media print {
-  .site-header, .site-footer, .skip, button { display: none !important; }
+  .site-header, .site-footer, .skip, .tabs, .calendar, button { display: none !important; }
   .prose { max-width: none; }
+}
+
+/* Park map */
+.map-filters { display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+.map-filters[hidden], .map-legend[hidden] { display: none; }
+.map-filters label { font-weight: 600; }
+.map-filters :is(select, input) { display: block; width: 100%; margin-top: .25rem; padding: .55rem .75rem; border: 1px solid #8a8a8a; border-radius: 4px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+.map-filters select:focus-visible { outline: 3px solid #1d6fd1; outline-offset: 2px; }
+.map-find { flex: 1 1 14rem; }
+.map-columns { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
+/* Twice, to win over leaflet.css, which loads later. */
+.map.map { z-index: 0; height: min(38rem, 80vh); border: 1px solid var(--line); border-radius: 6px; background: #efebdf; font: inherit; }
+.map .leaflet-interactive { cursor: pointer; }
+.map .leaflet-popup-content { margin: .75rem 1rem; font: .9rem/1.5 "Open Sans", system-ui, sans-serif; }
+.map .leaflet-popup-content a { color: var(--green-mid); }
+.map .leaflet-popup-content p { margin: .35rem 0; }
+.map a.leaflet-popup-close-button { width: 2rem; height: 2rem; line-height: 2rem; }
+.bubble-title { display: block; padding-right: 1.25rem; color: var(--green); }
+.map .leaflet-control-attribution { font-size: .7rem; }
+/* Above its place, clear of the pins of parks right there. */
+.city span { position: absolute; transform: translate(-50%, -160%); color: #6b6455; font: 600 .72rem "Open Sans", system-ui, sans-serif; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.map:not(.zoomed) .minor { display: none; }
+.map-legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
+.prose .map-legend li { margin: 0; }
+.pin { display: inline-block; width: .7rem; height: .7rem; border: 2px solid var(--copper); border-radius: 50%; background: #fff; }
+.pin.quiet { width: .5rem; height: .5rem; border: 1px solid #8a8371; vertical-align: .1rem; }
+.pin.claimed { width: 1rem; height: 1rem; border: 0; background: var(--green-mid); vertical-align: -.15rem; }
+.park-list { max-height: min(38rem, 80vh); margin: 0; padding: 0; overflow-y: auto; list-style: none; border-block: 1px solid var(--line); }
+.prose .park-list > li { margin: 0; padding: .75rem .5rem .75rem 0; border-bottom: 1px solid var(--line); }
+.park-list h2 { margin: 0; font-size: 1rem; }
+.park-list h2 button { font-weight: 700; text-align: left; }
+.park-list p { margin: .15rem 0; }
+.park-links { color: #595959; font-size: .85rem; }
+.stations { margin: .35rem 0; padding: 0; list-style: none; }
+.prose .stations li { margin: 0; overflow-wrap: anywhere; }
+/* On the air now */
+#on-the-air .map-filters { margin-bottom: 1.25rem; }
+:is(#air-list, .bubble) .call { margin-right: .6rem; }
+#air-list .call { font-size: 1.15rem; }
+#air-list .where { font-weight: 600; }
+:is(#air-list, .bubble) .park-links, #air-list .place { display: block; }
+#on-the-air .ways h2 { margin: 0; font-size: 1.25rem; }
+@media (max-width: 60rem) {
+  .map-columns { grid-template-columns: 1fr; }
+  .map.map { height: min(26rem, 70vh); }
+  .park-list { max-height: none; }
+}
+@media (max-width: 40rem) {
+  .map-filters { gap: .75rem .5rem; }
+  .map-filters label { flex: 1 1 5rem; min-width: 0; }
+  .map-filters select { padding-inline: .4rem; }
+  .map-filters .map-find { flex-basis: 100%; }
 }

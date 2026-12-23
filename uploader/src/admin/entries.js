@@ -9,6 +9,7 @@ import {
 import {
   count, csv, escapeHtml, number, page, pickYear, redirect, table, utc, when,
 } from './html.js';
+import { pickForm } from './results.js';
 
 export async function entriesPage(env, url) {
   const { year, picker } = await pickYear(env, url);
@@ -88,6 +89,18 @@ function notFound() {
   return new Response('Not found', { status: 404 });
 }
 
+// `reasons` comes from countReasons.
+export const rejectedTable = (reasons) => (reasons.length === 0 ? '' : table([
+  { name: 'Why', value: ([reason]) => explain(reason).why },
+  { name: 'QSOs', cls: 'number', value: ([, n]) => number(n) },
+  { name: 'What they can do', value: ([reason]) => explain(reason).fix },
+], reasons, '', 'QSOs that did not count'));
+
+export const eventTable = (events) => table([
+  { name: 'When', cls: 'nowrap', value: (e) => when(e.at) },
+  { name: 'What', value: (e) => [e.file_name, e.message].filter(Boolean).join(': ') },
+], events, 'Nothing in the last 90 days.', 'What happened');
+
 export async function submissionPage(env, url, id) {
   const checked = await rescore(env, id);
   if (!checked) return notFound();
@@ -99,13 +112,14 @@ export async function submissionPage(env, url, id) {
   const permission = { 1: 'Yes', 0: 'No' }[s.photo_consent] || 'Not asked';
   const base = `/admin/submission/${escapeHtml(s.id)}`;
 
-  const [events, newer] = await env.DB.batch([
+  const [events, newer, finalYear] = await env.DB.batch([
     env.DB.prepare('SELECT at, message, file_name FROM events WHERE callsign = ? ORDER BY id DESC LIMIT 6').bind(s.callsign),
     env.DB.prepare(
       `SELECT n.id FROM submissions s JOIN submissions n ON n.contest_year = s.contest_year AND n.callsign = s.callsign
        WHERE s.id = ? AND NOT ${CURRENT} AND n.id = (SELECT id FROM submissions WHERE contest_year = s.contest_year AND callsign = s.callsign
-         ORDER BY imported DESC, submitted_at DESC, rowid DESC LIMIT 1)`,
+         ORDER BY imported DESC, picked DESC, submitted_at DESC, rowid DESC LIMIT 1)`,
     ).bind(s.id),
+    env.DB.prepare('SELECT 1 FROM submissions WHERE contest_year = ? AND imported = 1 LIMIT 1').bind(s.contest_year),
   ]);
 
   let check = '';
@@ -122,7 +136,7 @@ export async function submissionPage(env, url, id) {
 
   return page(env, `${s.callsign}, ${count(s.total_score, 'point')}`, 'entries', url, `
 <p class="back"><a href="/admin/entries?year=${s.contest_year}">← Entries, ${s.contest_year}</a></p>
-${newer.results.length > 0 ? `<p class="notice">This entry does not count. <a href="/admin/submission/${escapeHtml(newer.results[0].id)}">See the one that does</a>.</p>` : ''}
+${newer.results.length > 0 ? `<p class="notice">This entry does not count. <a href="/admin/submission/${escapeHtml(newer.results[0].id)}">See the one that does</a>.</p>${finalYear.results.length > 0 ? '' : `<div class="actions">${pickForm(s)}</div>`}` : ''}
 ${check}
 <div class="cards">
 <section class="card">
@@ -143,11 +157,7 @@ ${check}
 
 ${s.invalid_qso_count > 0 ? `<h2>${count(s.invalid_qso_count, 'QSO')} did not count</h2>` : ''}
 ${s.invalid_qso_count === 0 && s.total_valid_qsos > 0 ? '<h2>Every QSO counted</h2>' : ''}
-${reasons.length > 0 ? table([
-    { name: 'Why', value: ([reason]) => explain(reason).why },
-    { name: 'QSOs', cls: 'number', value: ([, n]) => number(n) },
-    { name: 'What they can do', value: ([reason]) => explain(reason).fix },
-  ], reasons, '', 'QSOs that did not count') : ''}
+${rejectedTable(reasons)}
 ${reasons.reduce((sum, [, n]) => sum + n, 0) > s.invalid_qso_count ? '<p class="note">Some QSOs have more than one reason.</p>' : ''}
 ${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file_errors)}</pre>` : ''}
 
@@ -162,10 +172,7 @@ ${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file
 <textarea id="reply" rows="16" readonly aria-label="Reply to ${escapeHtml(s.callsign)}">${escapeHtml(replyText(s, reasons, canResend))}</textarea></details>
 
 <h2>What happened</h2>
-${table([
-    { name: 'When', cls: 'nowrap', value: (e) => when(e.at) },
-    { name: 'What', value: (e) => [e.file_name, e.message].filter(Boolean).join(': ') },
-  ], events.results, 'Nothing in the last 90 days.', 'What happened')}
+${eventTable(events.results)}
 ${events.results.length > 0 ? `<p><a href="/admin/activity?callsign=${encodeURIComponent(s.callsign)}">All activity from this station</a></p>` : ''}
 
 <h2>Everything recorded</h2>

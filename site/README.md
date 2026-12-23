@@ -12,8 +12,7 @@ Change these, then run `npm test`. Page wording rarely needs to change.
 | --- | --- |
 | Contest year, start and end (UTC), log deadline, date the rules last changed | `src/_data/contest.json` |
 | Rules wording | `src/rules.md` |
-| Parks that count | `src/_data/parks.json` |
-| Scores: add the new year at the top of the list | `src/_data/scores.json` |
+| Parks that count, and where they are | `src/_data/parks.json`. References, names and positions are POTA's: <https://api.pota.app/location/parks/US-TX> |
 
 Every page that shows the contest year or dates, the rules included, takes them
 from `contest.json`. The home page also changes its
@@ -28,28 +27,45 @@ These live outside this site and need their own yearly update:
 - Registration needs nothing once `registrationUrl` is set (below). Before that,
   last year's rows have to be moved to the archive tab of the "TSPOTA Activator
   Registrations" spreadsheet.
-- Certificates: open the new year on the certificates admin page when scores are
-  final.
+- Scores and certificates: when scores are final, publish them on the admin site,
+  under [Publish results](../uploader/README.md#publishing-results). The Scores page
+  shows them above 2023 to 2026, which are in `src/_data/scores.json`.
 
 ## Everything else
 
 | What | Where |
 | --- | --- |
 | Contact details, links, addresses of the embedded forms | `src/_data/site.json` |
-| Menu | `src/_data/nav.json` |
+| Menu. An entry with `pages` shows them as tabs under the page title, and indented in the phone menu. Its own `url` has to be one of them | `src/_data/nav.json` |
 | This site's own address, for link previews on Facebook and elsewhere. Change it when the domain moves | `url` in `src/_data/site.json` |
-| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
+| Photos on the home page and the Photos page | `src/_data/carousel.json` and `src/assets/img/carousel/` |
 | Large photo at the top of the home page | the `photo` line in `src/index.njk` |
 | Logo | `src/assets/img/logo-small.png`, the one from tspota.org |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
+| Calendar events for the contest and the log deadline | `lib/calendar.js` (the dates come from `contest.json`) |
 | Redirects from old addresses | `src/_redirects` |
 | Caching, and what pages may load from other addresses | `lib/headers.js` |
 
-The build makes the smaller copies of the home page photos that visitors get.
+The build makes the smaller copies of these photos that visitors get.
 
 Pages may only load from this site and the addresses in `site.json`. Something
 new from elsewhere, such as an embedded video, is blocked until it is allowed in
 `lib/headers.js`.
+
+### Park map
+
+The map (`src/park-map.njk`, `src/assets/park-map.js`, `src/assets/texas-map.js`)
+shows the parks in `parks.json` and the registrations. It is drawn with
+[Leaflet](https://leafletjs.com) from the Census Bureau's boundaries, both copied
+into the site by the build (`lib/texas.js`), so it needs no map service, account
+or key.
+
+### On the air now
+
+`src/on-the-air.njk` lists the stations spotted at POTA from the contest's parks.
+It reads the registration Worker's `/spots.json`, which follows the contest dates set
+on the uploader's admin site, so changing those there for a rehearsal turns the page
+on.
 
 ### Log uploader and entrants' photos
 
@@ -57,11 +73,28 @@ The form (`src/_includes/log-upload-form.njk`, `src/assets/log-upload.js`) only
 sends files and shows the score. Logs are read and scored by the
 [uploader](../uploader/README.md), so contest rules never change here.
 
+Check my log (`src/check-log.md`, `src/assets/log-check.js`, and a button on the
+upload form) scores a log in the visitor's browser and says what to fix. It uses
+the uploader's own code, which the build copies from `../uploader/src`. It sends
+and saves nothing.
+
 Set `uploaderUrl` in `src/_data/site.json` to the log uploader Worker's address,
-with no slash at the end. That does three things: the Log Upload page shows
-its own form in place of the Apps Script one, Photos appears in the menu, and the
-Photos page shows the pictures approved in the uploader's admin page. The list is
-read each time someone opens the page, so approving a photo needs no change here.
+with no slash at the end. That does two things: the Log Upload page shows its own
+form in place of the Apps Script one, and the Photos page shows the pictures
+approved in the uploader's admin page, above the ones from past events. The list
+is read each time someone opens the page, so approving a photo needs no change here.
+
+### Station pages
+
+`/stations/KE5CW` shows a station's scores, places, certificates and parks over the
+years. These pages are made when someone opens them, by `worker/`, so that a shared
+link shows the station's own title and results. They use only what is public:
+`src/_data/scores.json`, and the years open for certificates, from the certificates
+Worker. Parks are listed for 2023, 2024 and the years published on the admin site.
+A callsign is one station: earlier callsigns are not linked.
+
+To try them on your own computer, run `npm run dev` in `../certificates/` and
+`npm run build && npx wrangler dev` here; `npm run dev` here has no station pages.
 
 ### Registration, scheduled activations and certificates
 
@@ -100,6 +133,7 @@ Done for Tom's account: every change under `site/` merged to `main` goes to
    | Root directory | `site` |
    | Build command | `npm test` |
    | Deploy command | `npx wrangler deploy` |
+   | Build watch paths | `site/*` and `uploader/src/*` |
 
 3. Deploy. The site appears at `https://tspota-site.<your-subdomain>.workers.dev`.
 

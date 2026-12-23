@@ -13,13 +13,14 @@ export async function certificatesPage(env, url) {
       `SELECT contest_year AS year, 'imported' AS source, COUNT(*) AS stations FROM past_results GROUP BY contest_year
        UNION ALL
        SELECT contest_year, 'log uploader', COUNT(DISTINCT callsign) FROM submissions
-       WHERE contest_year NOT IN (SELECT contest_year FROM past_results) GROUP BY contest_year
+       WHERE contest_year NOT IN (SELECT contest_year FROM past_results)
+         AND contest_year NOT IN (SELECT contest_year FROM submissions WHERE imported = 1) GROUP BY contest_year
        ORDER BY year DESC`,
     ).all(),
   ]);
   return page(env, 'Certificates', 'certificates', url, `
-<p class="note">Open a year once its scores are final. Places are worked out from the scores at the time of each download,
-  so a score changed here also changes certificates downloaded after that.</p>
+<p class="note">Certificates open together with a year’s results, under <a href="/admin/results">Publish results</a>.
+  Only the years imported from the spreadsheet are opened and closed here.</p>
 ${table([
     { name: 'Year', value: (y) => y.year },
     { name: 'Stations', cls: 'number', value: (y) => y.stations },
@@ -27,8 +28,8 @@ ${table([
     { name: 'Certificates open', value: (y) => (open.includes(y.year) ? 'Yes' : 'No') },
     {
       name: 'Change',
-      html: ({ year }) => `<form method="post" action="/admin/certificates/year"><input type="hidden" name="year" value="${year}">
-<button type="submit" class="secondary" name="open" value="${open.includes(year) ? 0 : 1}">${open.includes(year) ? 'Close' : 'Open'} ${year}</button></form>`,
+      html: ({ year, source }) => (source !== 'imported' ? `<a href="/admin/results?year=${year}">Publish results</a>` : `<form method="post" action="/admin/certificates/year"><input type="hidden" name="year" value="${year}">
+<button type="submit" class="secondary" name="open" value="${open.includes(year) ? 0 : 1}">${open.includes(year) ? 'Close' : 'Open'} ${year}</button></form>`),
     },
   ], stored.results, 'No results yet.')}
 <h2>Import past results</h2>
@@ -43,6 +44,9 @@ export async function setCertificateYear(env, form) {
   const year = Number(form.get('year'));
   if (!Number.isInteger(year)) return back('Not saved: that is not a year.');
   const open = form.get('open') === '1';
+  if (!(await env.DB.prepare('SELECT 1 FROM past_results WHERE contest_year = ?').bind(year).first())) {
+    return back(`Nothing changed: certificates for ${year} open and close under Publish results.`);
+  }
   await env.DB.prepare(open ? 'INSERT OR IGNORE INTO certificate_years (contest_year) VALUES (?)' : 'DELETE FROM certificate_years WHERE contest_year = ?')
     .bind(year).run();
   return back(`Certificates for ${year} are now ${open ? 'open' : 'closed'}.`);

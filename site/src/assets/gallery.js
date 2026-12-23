@@ -2,7 +2,6 @@
 // each time the page opens, so approving a photo needs no change to this site.
 
 const gallery = document.querySelector("#gallery");
-const status = document.querySelector("#gallery-status");
 
 // Text from entrants is only ever set as text, never as HTML.
 function item(photo) {
@@ -33,10 +32,10 @@ if (gallery.dataset.feed) {
     const usable = photos.filter((photo) => /^https?:\/\//.test(photo.url));
     if (usable.length) {
       gallery.querySelector("ul").append(...usable.map(item));
-      status.hidden = true;
+      gallery.hidden = false;
     }
   } catch (error) {
+    // The photos that are part of the page still show.
     console.error("Photo list could not be loaded", error);
-    status.textContent = "Photos can't be loaded right now. Please try again later.";
   }
 }

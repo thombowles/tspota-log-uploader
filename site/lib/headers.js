@@ -50,5 +50,8 @@ export function headers(output, site, codeFolder) {
 
 /assets/pdf/*
   Cache-Control: ${DAY}
+
+/assets/map/*
+  Cache-Control: ${DAY}
 `);
 }

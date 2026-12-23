@@ -6,7 +6,7 @@ eleventyComputed:
 ---
 {% from "embed.njk" import embed %}
 {% set dates = contest | contestDates %}
-<p>On the air {{ dates.range }}. Planning to activate a park? <a href="/register/">Register your activation</a>.</p>
+<p>On the air {{ dates.range }}. Planning to activate a park? <a href="/register/">Register your activation</a>, or see the open parks on the <a href="/park-map/">park map</a>.</p>
 {% if site.registrationUrl %}
 <div id="activations" data-api="{{ site.registrationUrl }}">
   <div class="directory-tools">

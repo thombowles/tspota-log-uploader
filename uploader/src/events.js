@@ -11,11 +11,11 @@ const MAX_BROWSER_REPORTS_PER_HOUR = 100;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 
 // kind: submitted | upload-failed | submit-failed | server-error | browser-error | rescored | backup-failed
-//   | signed-in | signin-refused | admins-changed
+//   | signed-in | signin-refused | admins-changed | results-published | results-withdrawn | entry-chosen
 export function eventStatement(env, { kind, callsign = '', fileName = '', message }) {
   const fromBrowser = kind === 'browser-error';
   // Only admins can cause these, so a flood of others must not hide them.
-  const always = kind === 'admins-changed';
+  const always = ['admins-changed', 'results-published', 'results-withdrawn', 'entry-chosen'].includes(kind);
   return env.DB.prepare(
     `INSERT INTO events (at, kind, callsign, file_name, message)
      SELECT ?, ?, ?, ?, ? WHERE ${always ? '1 OR ' : ''}(SELECT COUNT(*) FROM events WHERE at > ? AND kind ${fromBrowser ? '=' : '!='} 'browser-error')

@@ -1,0 +1,29 @@
+  <p>
+    <label for="operatorClass">Operator class</label>
+    <select id="operatorClass" required aria-describedby="class-help">
+      <option value="">Select operator class</option>
+      <option value="SOTXP">SOTXP – activator, one operator</option>
+      <option value="MSTXP">MSTXP – activator, several operators, one transmitter</option>
+      <option value="MMTXP">MMTXP – activator, several operators and transmitters</option>
+      <option value="SO">SO – hunter, one operator</option>
+    </select>
+    <span id="class-help" class="help">Activators operate inside a Texas state park. Hunters are anywhere else. <a href="/rules/#operating-classes">About the classes</a></span>
+  </p>
+  <p>
+    <label for="powerClass">Power class</label>
+    <select id="powerClass" required>
+      <option value="">Select power class</option>
+      <option value="QRP">QRP (≤ 5 watts CW/Digital, ≤ 10 watts Voice)</option>
+      <option value="LOW">LOW (≤ 150 watts)</option>
+      <option value="HIGH">HIGH (&gt; 150 watts)</option>
+    </select>
+  </p>
+  <fieldset>
+    <legend>Log files (.adi or .adif)</legend>
+    <div id="log-drop" class="drop">
+      <span>Drop log files here, or</span>
+      <button type="button" id="choose-logs" class="button secondary">Select log files</button>
+      <input type="file" id="logs" accept=".adi,.adif" multiple hidden>
+    </div>
+    <ul id="log-list" class="files" aria-label="Selected log files"></ul>
+  </fieldset>

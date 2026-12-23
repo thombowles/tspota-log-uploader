@@ -46,6 +46,13 @@ same database, with the contest dates and parks the uploader keeps.
 People can still use the old form until step 5 is live, so import the
 Registrations tab once more after it. Rows already imported are skipped.
 
+## Who is on the air
+
+`/spots.json` lists the stations on the air from the contest's parks, for the site's
+On the Air Now page. It comes from the public spots at [POTA](https://pota.app), is
+asked for only between the contest dates set in the log uploader, and is kept for a
+minute, so many visitors cost POTA one request.
+
 ## Each year
 
 Nothing to do. Registrations are for the coming contest, worked out from the

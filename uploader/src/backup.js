@@ -24,6 +24,8 @@ export const TABLES = [
   { name: 'park_updates' },
   { name: 'certificate_years' },
   { name: 'past_results' },
+  { name: 'published_years' },
+  { name: 'published_results' },
   { name: 'registrations' },
   { name: 'submissions' },
   // `errors` and `qsos` are what was read from a log. They can be large and

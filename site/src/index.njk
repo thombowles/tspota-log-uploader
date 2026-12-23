@@ -15,10 +15,10 @@ plain: true
       <p>Amateur Radio Meets Texas Wild. Set up in a park, or work the parks from home.</p>
       <div class="buttons" data-phase="before">
         <a class="button" href="/register/">Register for {{ contest.year }}</a>
-        <a class="button secondary" href="/scheduled-activations/">See who's activating</a>
+        <a class="button secondary" href="/park-map/">See the park map</a>
       </div>
       <div class="buttons" data-phase="during" hidden>
-        <a class="button" href="/scheduled-activations/">See who's activating</a>
+        <a class="button" href="/on-the-air/">See who's on the air</a>
         <a class="button secondary" href="/rules/#modes-bands-and-exchange">Bands and exchange</a>
       </div>
       <div class="buttons" data-phase="logs" hidden>
@@ -38,6 +38,7 @@ plain: true
   <div><dt>Ends</dt><dd>{{ dates.end.date }}, {{ dates.end.time }}</dd><dd>{{ dates.end.utc }}</dd></div>
   <div><dt>Logs due</dt><dd>{{ dates.deadline }}</dd></div>
 </dl>
+{% set calendarPhase = "before" %}{% include "calendar.njk" %}
 
 <section class="wrap centered">
   <h2>What is TSPOTA?</h2>
@@ -52,7 +53,7 @@ plain: true
       <h3>Activate a park</h3>
       <p>Set up your station in a Texas state park and call CQ.</p>
       <ol>
-        <li>Pick a park from the <a href="/park-directory/">park directory</a>.</li>
+        <li>Pick an open park on the <a href="/park-map/">park map</a>.</li>
         <li><a href="/register/">Register</a>, so hunters know where to find you.</li>
         <li>Operate, then <a href="/log-upload/">upload your log</a>.</li>
       </ol>
