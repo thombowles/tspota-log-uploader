@@ -37,11 +37,12 @@ async function setUp(step, request, env) {
     const results = await env.DB.batch((await request.json()).map((sql) => env.DB.prepare(sql)));
     return results.at(-1).results;
   }
-  // Removes up to 100 stored backups; answers how many.
+  // Removes up to 100 stored backups; answers where to go on, or null. The list
+  // can still show what was just removed, so going on is safer than starting over.
   if (step === 'empty-backups') {
-    const { keys } = await env.BACKUPS.list({ limit: 100 });
-    await Promise.all(keys.map((key) => env.BACKUPS.delete(key.name)));
-    return keys.length;
+    const list = await env.BACKUPS.list({ limit: 100, cursor: new URL(request.url).searchParams.get('cursor') || undefined });
+    await Promise.all(list.keys.map((key) => env.BACKUPS.delete(key.name)));
+    return list.list_complete ? null : list.cursor;
   }
   // One run of the nightly backup, as if a little later: it leaves entries
   // from the last few minutes alone. Answers whether there was anything to do.

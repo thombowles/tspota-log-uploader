@@ -24,12 +24,12 @@ whole run, and is only ever started by hand:
    for it is `POST /accounts/{account}/workers/observability/telemetry/query`;
    the fields are `$workers.cpuTimeMs` and `$workers.outcome`.
 
-A build holds up other builds while it runs, about three minutes, so don't start
+A build holds up other builds while it runs, about two minutes, so don't start
 one while a change is waiting to be published.
 
 What a run uses of the free plan's day, which the live site shares: about 600 of
-100,000 requests, 80,000 of 5 million database rows read, and up to 250 of 1,000
-KV writes. Because of the KV writes, stop at two runs a day.
+100,000 requests, 80,000 of 5 million database rows read, and about 150 of 1,000
+KV writes. Because of the KV writes, stop at three runs a day.
 
 ## How it works
 
@@ -45,4 +45,5 @@ answers nothing, so between runs it is closed. The database and storage are
 emptied before and after.
 
 `npm test` does a small run on a local database. When a live Worker gets a new
-binding, or there is a new Worker or page, add it here too.
+binding, or there is a new Worker or page, add it here too. What runs only in the
+visitor's browser, such as the park map and the log check, is not part of this.

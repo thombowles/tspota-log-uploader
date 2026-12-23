@@ -28,7 +28,7 @@ test('a small rehearsal runs through without problems', async () => {
     assert.equal((await send(new Request(`${origin}/photos.json`, { headers: { 'x-rehearsal-key': 'other' } }))).status, 404);
 
     const result = await rehearse(send, {
-      origin, key: 'key', plan: { stations: 6, atOnce: 3, repeats: 1, registrations: 3, backupRuns: 10, updateParks: false },
+      origin, key: 'key', plan: { stations: 6, atOnce: 3, repeats: 1, registrations: 3, backupRuns: 10, askPota: false },
     });
     assert.deepEqual(result.problems, [], summary(result));
     assert.ok(result.cases.length > 40, summary(result));

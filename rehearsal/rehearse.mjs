@@ -21,7 +21,7 @@ const REFERENCES = PARKS.map((park) => park.ref);
 const MAX_LOG = 1_500_000; // the uploader's limit
 
 export const FULL = {
-  stations: 60, atOnce: 8, repeats: 5, registrations: 40, backupRuns: 25, updateParks: true,
+  stations: 60, atOnce: 8, repeats: 5, registrations: 40, backupRuns: 12, askPota: true,
   // Cloudflare takes one write a second for the same key. The live backup runs every five minutes.
   pause: 1500,
 };
@@ -76,7 +76,9 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
     const tables = (await sql(["SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'"])).data || [];
     if (tables.length > 0) await sql(tables.map(({ name }) => `DROP TABLE "${name}"`));
     await pause();
-    while ((await post('set-up', '/rehearsal/empty-backups')).data > 0);
+    let cursor = '';
+    do cursor = (await post('set-up', `/rehearsal/empty-backups?cursor=${encodeURIComponent(cursor)}`)).data;
+    while (cursor);
   }
 
   // Sends one entry the way the form does, and checks the score that comes back.
@@ -171,7 +173,7 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
 
   // 5. The organisers, going through all of it.
   const ids = (await sql(["SELECT id, callsign, total_valid_qsos + invalid_qso_count AS qsos FROM submissions s ORDER BY qsos DESC"])).data || [];
-  const pages = ['', '/entries', '/export.csv', '/registrations', '/registrations/export.csv', '/photos', '/activity', '/settings', '/backups', '/certificates',
+  const pages = ['', '/entries', '/export.csv', '/registrations', '/registrations/export.csv', '/photos', '/activity', '/settings', '/backups', '/certificates', '/results', '/support', '/admins',
     '/reports', '/find?q=QT5001', ...reports().map((name) => `/reports/${name}`)];
   for (let round = 0; round < Math.min(3, plan.repeats); round++) {
     for (const page of pages) await adminGet(`admin: ${page.split('?')[0] || 'overview'}`, `/admin${page}`);
@@ -187,7 +189,13 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
       await adminPost(`admin: ${size} entry, score again`, `/admin/submission/${entry.id}/rescore`, {});
     }
   }
-  await adminPost('admin: open certificates', '/admin/certificates/year', { year: YEAR, open: 1 });
+  for (let round = 0; round < Math.min(3, plan.repeats); round++) {
+    const email = 'From: made-up <qt5001@example.com>\n\nWhy is my score so low? My call is QT5001 and I worked more than 100 stations.';
+    await call('admin: support email', 'POST', '/admin/support', { body: new URLSearchParams({ email }), headers: { ...admin, origin } });
+  }
+  const results = await adminGet('admin: /results', `/admin/results?year=${YEAR}`);
+  const version = results.text.match(/name="version" value="([^"]*)"/)?.[1];
+  await adminPost('admin: publish results', '/admin/results/publish', { year: YEAR, version });
 
   // 6. Visitors.
   for (let round = 0; round < plan.repeats; round++) {
@@ -195,18 +203,33 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
     await call('activations', 'GET', '/registration/activations.json');
     await call('parks', 'GET', '/registration/api/parks');
     await call('photo list', 'GET', '/photos.json');
+    await call('rules for the log check', 'GET', '/api/rules');
+    await call('station page', 'GET', '/certificates/api/station?callsign=QT5001');
+    const { data } = await call('published results', 'GET', '/results.json');
+    const published = data?.seasons?.find(({ year }) => year === YEAR);
+    if (!published?.top?.length) problems.push('the published results are not in /results.json');
   }
 
-  // 7. The night: backups, then the weekly park update from POTA.
+  // 7. The night: backups.
   for (let run = 0; run < plan.backupRuns; run++) {
     if ((await post('backup', '/rehearsal/backup')).data === false) break;
     await pause();
   }
-  if (plan.updateParks) {
+
+  // 8. What comes from POTA: the weekly park update and, as if the contest were
+  // on now, who is on the air.
+  if (plan.askPota) {
     await adminPost('park update from POTA', '/admin/parks/update', {});
     const [update] = (await sql(['SELECT kind, message FROM park_updates ORDER BY id DESC LIMIT 1'])).data || [];
     if (!update || update.kind === 'failed') problems.push(`park update: ${update?.message || 'nothing recorded'}`);
     else console.log(`Park update: ${update.message}`);
+    const utc = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 19).replace('T', ' ');
+    await adminPost('admin: save dates', '/admin/settings', { contest_start: utc(-1), contest_end: utc(1) });
+    for (let round = 0; round < Math.min(3, plan.repeats); round++) {
+      const { data } = await call('on the air now', 'GET', '/registration/spots.json');
+      if (data?.phase !== 'during' || data.failed) problems.push(`on the air now: ${JSON.stringify(data)}`);
+      else if (round === 0) console.log(`On the air from Texas state parks: ${data.spots.length}`);
+    }
   }
 
   const failures = (await sql(["SELECT kind, message, COUNT(*) AS n FROM events WHERE kind = 'server-error' GROUP BY message"])).data || [];
