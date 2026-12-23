@@ -77,6 +77,18 @@ form in place of the Apps Script one, and the Photos page shows the pictures
 approved in the uploader's admin page, above the ones from past events. The list
 is read each time someone opens the page, so approving a photo needs no change here.
 
+### Station pages
+
+`/stations/KE5CW` shows a station's scores, places, certificates and parks over the
+years. These pages are made when someone opens them, by `worker/`, so that a shared
+link shows the station's own title and results. They use only what is public:
+`src/_data/scores.json`, and the years open for certificates, from the certificates
+Worker. Parks are listed for 2023, 2024 and the years published on the admin site.
+A callsign is one station: earlier callsigns are not linked.
+
+To try them on your own computer, run `npm run dev` in `../certificates/` and
+`npm run build && npx wrangler dev` here; `npm run dev` here has no station pages.
+
 ### Registration, scheduled activations and certificates
 
 Set `registrationUrl` and `certificatesUrl` in `src/_data/site.json` to the

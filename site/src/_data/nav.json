@@ -22,6 +22,7 @@
     "text": "Scores", "url": "/scores/",
     "pages": [
       { "text": "Scores", "url": "/scores/" },
+      { "text": "Stations", "url": "/stations/" },
       { "text": "Certificates", "url": "/scores/certificate-download/" }
     ]
   },

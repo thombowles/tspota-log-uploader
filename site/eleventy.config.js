@@ -52,9 +52,9 @@ export default function (config) {
     config.addPassthroughCopy({ [`node_modules/leaflet/dist/${name}`]: `assets/map/${name}` });
   }
 
-  // The menu entry a page belongs to: its own, or the one that lists it.
+  // The menu entry a page belongs to: its own, or the one that lists it or the page above it.
   config.addFilter("navSection", (nav, url) =>
-    nav.find((item) => item.url === url || item.pages?.some((page) => page.url === url)));
+    nav.find((item) => item.url === url || item.pages?.some((page) => page.url === url || (page.url !== item.url && url.startsWith(page.url)))));
   config.addFilter("contestDates", contestDates);
   config.addFilter("logDeadlineUtc", logDeadlineUtc);
   config.addFilter("calendarFile", calendarFile);

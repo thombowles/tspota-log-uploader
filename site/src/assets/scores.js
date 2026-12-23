@@ -12,6 +12,7 @@ function make(tag, ...children) {
 }
 const withId = (element, id) => Object.assign(element, { id });
 const withClass = (element, className) => Object.assign(element, { className });
+const station = (call) => Object.assign(make('a', call), { href: `/stations/${call}` });
 const number = (n) => Number(n).toLocaleString('en-US');
 
 function table(headings, rows) {
@@ -27,9 +28,9 @@ function groups(list, id, tableFor) {
 // The same as a year in src/scores/index.njk.
 function season({ year, top, all }) {
   const topTable = (results) => withClass(table(['Place', 'Station', 'Points'], results.map((r) => (
-    make('tr', make('td', r.place), make('td', make('strong', r.call)), withClass(make('td', `${number(r.score)} pts`), 'num'))))), 'places');
+    make('tr', make('td', r.place), make('td', make('strong', station(r.call))), withClass(make('td', `${number(r.score)} pts`), 'num'))))), 'places');
   const allTable = (results) => table(['Station', 'Points'], results.map((r) => (
-    make('tr', make('td', r.call), withClass(make('td', number(r.score)), 'num')))));
+    make('tr', make('td', station(r.call)), withClass(make('td', number(r.score)), 'num')))));
   const link = Object.assign(make('a', 'Certificate Download page'), { href: '/scores/certificate-download/' });
   return withId(withClass(make(
     'section',

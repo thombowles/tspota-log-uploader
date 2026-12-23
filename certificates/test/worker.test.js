@@ -75,6 +75,23 @@ test("imported results are used instead of published ones", async () => {
   assert.deepEqual([found.position, found.score, found.awards], ['1st Place', 300, ['K5LRK Special Event Certificate']]);
 });
 
+test('a station over the years shows only open years', async () => {
+  await publish('W5CCC', 40, { contest_year: 2032, power_class: 'QRP', parks_activated: 'US-3001\nUS-3002' });
+  await publish('W5BBB', 90, { contest_year: 2032, power_class: 'QRP' });
+  await publish('W5CCC', 70, { contest_year: 2033 });
+  await open(2032);
+  const station = async (callsign) => (await call(`/api/station?callsign=${callsign}`)).json();
+  assert.deepEqual(await station('w5ccc'), {
+    callsign: 'W5CCC',
+    years: [{
+      year: 2032, position: '2nd Place', operatorClass: 'SOTXP', score: 40, awards: [],
+      qrpPosition: '2nd Place', parksActivated: ['US-3001', 'US-3002'], parksWorked: [],
+    }],
+  });
+  assert.deepEqual((await station('W5BBB')).years.map(({ year }) => year), [2032, 2031]);
+  assert.deepEqual((await station('W5ZZZ')).years, []);
+});
+
 test('the old admin address leads to the new one', async () => {
   const response = await call('/admin', { redirect: 'manual' });
   assert.equal(response.status, 302);
