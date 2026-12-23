@@ -180,7 +180,7 @@ function entryAnswer({ callsign, year, records, checked }) {
   const paragraphs = [];
   if (checked) {
     const { submission: s, score } = checked;
-    paragraphs.push(...entryParagraphs(s, countReasons(storedReasons(s.invalid_qsos)), Boolean(score)));
+    paragraphs.push(...entryParagraphs(s, Boolean(score)));
   } else {
     paragraphs.push(`I can't find a ${year} entry from ${callsign}.`);
   }

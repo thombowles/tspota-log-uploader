@@ -107,19 +107,31 @@ test('an entry that was replaced links to the one that counts', async () => {
 });
 
 test('the reply explains the score and the fixes', () => {
-  const reasons = [['Duplicate', 1], ['Park not in valid parks list: US-9999', 1]];
-  const text = replyText(ENTRY, reasons, true);
+  const text = replyText(ENTRY, true);
   assert.match(text, /^Hello K5ONE,/);
   assert.match(text, /4 points × 6 \+ 55 bonus = 79/);
   assert.match(text, /Bonus: 55 \(worked K5LRK, photo and report\)/);
-  assert.match(text, /2 QSOs did not count:\n- Duplicate \(1\)\..*\n- Not on the park list: US-9999 \(1\)\. Check the number/);
+  assert.match(text, /2 QSOs did not count:\n- 1 QSO is with a park that is not on the park list \(US-9999\)\. Check the number.*\n- 1 QSO is a duplicate\. Nothing to fix/);
   assert.match(text, /send your whole entry again/);
-  assert.doesNotMatch(replyText(ENTRY, reasons, false), /send your whole entry again/);
+  assert.doesNotMatch(replyText(ENTRY, false), /send your whole entry again/);
+});
+
+test('the reply asks for a new entry only when there is something to fix', () => {
+  const text = replyText({ ...ENTRY, invalid_qso_count: 1, invalid_qsos: 'time\nCall:A\nDuplicate' }, true);
+  assert.match(text, /1 QSO is a duplicate/);
+  assert.doesNotMatch(text, /send your whole entry again/);
+});
+
+test('an activator who entered as a hunter is told so', () => {
+  const invalid = 'time\nCall:A | My Park:US-3051\nMissing park info in sig_info, APP_N1MM_EXCHANGE1, or comment';
+  const hunter = { ...ENTRY, operator_class: 'SO', invalid_qso_count: 1, invalid_qsos: invalid };
+  assert.match(replyText(hunter, true), /choose an activator class/);
+  assert.doesNotMatch(replyText({ ...hunter, invalid_qsos: invalid.replace(' | My Park:US-3051', '') }, true), /choose an activator class/);
 });
 
 test('a score whose parts were not recorded is not explained with a sum', () => {
   assert.equal(scoreParts({ ...ENTRY, qso_points: 0 }), null);
-  assert.doesNotMatch(replyText({ ...ENTRY, qso_points: 0 }, [], false), /adds up/);
+  assert.doesNotMatch(replyText({ ...ENTRY, qso_points: 0 }, false), /adds up/);
 });
 
 test('an unknown reason is shown as it is', () => {

@@ -1,7 +1,8 @@
 // A score in plain words, for the entry page and for the reply to the station.
 
 import { count, number } from './html.js';
-import { explain } from '../reasons.js';
+import { explain, summarize } from '../reasons.js';
+import { storedReasons } from '../submissions.js';
 
 export { explain };
 
@@ -30,12 +31,16 @@ export function scoreParts(s) {
   };
 }
 
-// `reasons` comes from countReasons. `canResend`: a new entry would still count.
-export const replyText = (s, reasons, canResend) => letter(s.callsign, entryParagraphs(s, reasons, canResend));
+// `canResend`: a new entry would still count.
+export const replyText = (s, canResend) => letter(s.callsign, entryParagraphs(s, canResend));
 
 export const letter = (callsign, paragraphs) => [callsign ? `Hello ${callsign},` : 'Hello,', ...paragraphs, '73,\nTSPOTA'].join('\n\n');
 
-export function entryParagraphs(s, reasons, canResend) {
+// How many parks or callsigns a line names before it stops.
+const MAX_NAMED = 5;
+
+export function entryParagraphs(s, canResend) {
+  const problems = summarize(storedReasons(s.invalid_qsos));
   const parts = scoreParts(s);
   const text = [
     `Your TSPOTA ${s.contest_year} entry scored ${count(s.total_score, 'point')}.`,
@@ -50,18 +55,28 @@ export function entryParagraphs(s, reasons, canResend) {
       `- ${parts.sum}`,
     ].join('\n'));
   }
-  if (s.invalid_qso_count > 0 && reasons.length > 0) {
+  if (s.invalid_qso_count > 0 && problems.length > 0) {
     text.push([
       `${count(s.invalid_qso_count, 'QSO')} did not count:`,
-      ...reasons.map(([reason, n]) => {
-        const { why, fix } = explain(reason);
-        return `- ${why} (${n}). ${fix}`.trimEnd();
+      ...problems.map(({ says, about, fix }) => {
+        const named = about.slice(0, MAX_NAMED).map(([name]) => name).join(', ');
+        return `- ${says}${named ? ` (${named}${about.length > MAX_NAMED ? ' and others' : ''})` : ''}. ${fix}`.trimEnd();
       }),
     ].join('\n'));
   }
+  if (looksLikeActivator(s)) {
+    text.push('Your log says which park you were in, but the entry was sent as a hunter. If you operated from a park, choose an activator class on the form.');
+  }
   if (s.file_errors) text.push(`These files could not be read:\n${s.file_errors}`);
-  if (canResend && (s.invalid_qso_count > 0 || s.file_errors)) {
-    text.push('If you correct the log before the deadline, please send your whole entry again on the Log Upload page. The new entry replaces this one.');
+  if (canResend && (problems.some(({ harmless }) => !harmless) || s.file_errors)) {
+    text.push('If you correct the log before the deadline, please send your whole entry again on the Log Upload page. The new entry replaces this one. You can try the corrected log on the Check my log page first, as often as you like.');
   }
   return text;
+}
+
+// Sent as a hunter, yet most of the QSOs without a park worked were made from a park.
+function looksLikeActivator(s) {
+  if (s.operator_class !== 'SO') return false;
+  const noPark = (s.invalid_qsos || '').split('\n\n').filter((qso) => qso.includes('Missing park info'));
+  return noPark.length > 0 && noPark.filter((qso) => qso.includes('My Park:US-')).length > noPark.length / 2;
 }
