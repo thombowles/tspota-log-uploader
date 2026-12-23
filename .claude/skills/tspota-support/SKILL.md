@@ -117,6 +117,7 @@ Do not read other settings: some are private.
 - **"Callsign mismatch"**: the form has another callsign than the log.
 - **Own park missing**: WSJT-X and N1MM+ do not record it; naming the file `W5ABC@US-3051.adi` fixes it.
 - **A park that is not on the list**: only Texas state parks count. If it is one, tell the person: it can be added under Dates and parks, then Reports > Score check.
+- **An activator who chose hunter (SO)**: most QSOs have no park number, while their details show "My Park:US-...". They need to enter again with an activator class.
 - **Many duplicates**: nothing to fix.
 - **Refused file**: not ADIF, or over 1.5 MB (split it).
 
@@ -126,4 +127,5 @@ Do not read other settings: some are private.
 2. The draft, in a block they can copy. Plain words, short, friendly, no jargon: answer
    first, then numbers that explain it, then the exact fix. Ask them to send the
    whole entry again only if it would still count: their year is the current one and
-   the deadline has not passed. Sign it "73, TSPOTA".
+   the deadline has not passed. They can try the corrected log on the Check my log page
+   first; nothing is sent there. Sign it "73, TSPOTA".

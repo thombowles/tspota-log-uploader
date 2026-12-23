@@ -89,7 +89,7 @@ test('the sender\'s address finds the entry, and the draft explains it', async (
   const { html, title, draft } = await answer('From: one@example.com\n\nI worked K5TWO. Why is my score so low? <script>alert(1)</script>');
   assert.equal(title, 'K5ONE');
   assert.match(draft, /^Hello K5ONE,\n\nYour TSPOTA \d{4} entry scored 16 points/);
-  assert.match(draft, /No park number \(1\)|1 QSO/);
+  assert.match(draft, /1 QSO has no park number\. Add the park/);
   assert.doesNotMatch(draft, /send your whole entry again/); // that contest is over
   assert.doesNotMatch(html, /<script>alert|No address in this email/);
 });
