@@ -1,0 +1,60 @@
+---
+layout: text.njk
+pageClass: wide
+title: Park Map
+description: See who is activating each Texas state park in the TSPOTA contest, when and on which modes, and which parks are still open.
+---
+{% set dates = contest | contestDates %}
+<p>Who is activating which park, {{ dates.range }}. Parks marked open have no activator yet, so <a href="/register/">claim one</a>.</p>
+<div id="park-map" data-api="{{ site.registrationUrl }}">
+  <form class="map-filters" hidden>
+    <label>Show
+      <select id="map-show">
+        <option value="">All parks</option>
+        <option value="open">Open parks</option>
+        <option value="claimed">Parks with an activator</option>
+      </select>
+    </label>
+    <label>Day
+      <select id="map-day">
+        <option value="">Any day</option>
+        <option>Friday</option>
+        <option>Saturday</option>
+        <option>Sunday</option>
+      </select>
+    </label>
+    <label>Mode
+      <select id="map-mode">
+        <option value="">Any mode</option>
+        <option>SSB</option>
+        <option>CW</option>
+        <option>Digital</option>
+      </select>
+    </label>
+    <label class="map-find">Find a park or callsign
+      <input type="search" id="map-find" autocomplete="off" spellcheck="false">
+    </label>
+  </form>
+  <p id="map-status" role="status">Loading the activators…</p>
+  <div class="map-columns">
+    <div class="map-side">
+      <div class="map" id="map" data-cities="{{ cities | dump }}" hidden></div>
+      <ul class="map-legend" hidden>
+        <li><span class="pin claimed"></span> Has an activator</li>
+        <li><span class="pin"></span> Open</li>
+      </ul>
+    </div>
+    <ul class="park-list">
+      {%- for park in parks | sort(false, false, "name") %}
+      <li data-ref="{{ park.ref }}" data-name="{{ park.name }}" data-lat="{{ park.lat }}" data-lon="{{ park.lon }}">
+        <h2>{{ park.name }}</h2>
+        <p class="park-links">{{ park.ref }} · <a href="https://pota.app/#/park/{{ park.ref }}">POTA page</a> · <a href="https://www.google.com/maps/search/?api=1&query={{ park.lat }}%2C{{ park.lon }}">Directions</a></p>
+      </li>
+      {%- endfor %}
+    </ul>
+  </div>
+</div>
+<noscript><p>The map needs JavaScript. You can see <a href="/scheduled-activations/">who is activating</a> as a list.</p></noscript>
+<link rel="stylesheet" href="/assets/map/leaflet.css">
+<script src="/assets/map/leaflet.js" defer></script>
+<script type="module" src="/assets/park-map.js"></script>

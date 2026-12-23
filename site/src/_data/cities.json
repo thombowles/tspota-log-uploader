@@ -1,0 +1,20 @@
+[
+  {"name": "Houston", "lat": 29.76, "lon": -95.37},
+  {"name": "San Antonio", "lat": 29.42, "lon": -98.49},
+  {"name": "Dallas", "lat": 32.78, "lon": -96.80},
+  {"name": "Fort Worth", "lat": 32.76, "lon": -97.33, "minor": true},
+  {"name": "Austin", "lat": 30.27, "lon": -97.74},
+  {"name": "El Paso", "lat": 31.76, "lon": -106.49},
+  {"name": "Corpus Christi", "lat": 27.80, "lon": -97.40},
+  {"name": "Lubbock", "lat": 33.58, "lon": -101.86},
+  {"name": "Amarillo", "lat": 35.20, "lon": -101.83},
+  {"name": "Laredo", "lat": 27.53, "lon": -99.48, "minor": true},
+  {"name": "Brownsville", "lat": 25.90, "lon": -97.50, "minor": true},
+  {"name": "Midland", "lat": 32.00, "lon": -102.08, "minor": true},
+  {"name": "Abilene", "lat": 32.45, "lon": -99.73, "minor": true},
+  {"name": "San Angelo", "lat": 31.46, "lon": -100.44, "minor": true},
+  {"name": "Waco", "lat": 31.55, "lon": -97.15, "minor": true},
+  {"name": "Tyler", "lat": 32.35, "lon": -95.30, "minor": true},
+  {"name": "Wichita Falls", "lat": 33.91, "lon": -98.49, "minor": true},
+  {"name": "Beaumont", "lat": 30.08, "lon": -94.13, "minor": true}
+]
