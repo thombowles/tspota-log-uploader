@@ -33,6 +33,8 @@ To encourage ham radio operators to visit Texas State Parks and experience the f
 1. **Logs are due** by {{ dates.deadline }}.
 1. Stations may work the entire contest period. Note – unless activating from a campground, operating hours are subject to park rules (e.g., many parks close to non-campers at 10:00 pm). Obey all such rules.
 
+{% include "calendar.njk" %}
+
 ## Locations
 
 1. Texas State Parks as shown on the [Park Directory](/park-directory/) on this website. Stations must be located within the park, per standard [POTA rules](https://docs.pota.app/docs/rules.html).

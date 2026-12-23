@@ -4,8 +4,17 @@ title: Photos
 pageClass: wide
 description: Photos from Texas State Parks On The Air activations.
 ---
-<div id="gallery" data-feed="{% if site.uploaderUrl %}{{ site.uploaderUrl }}/photos.json{% endif %}">
-  <p id="gallery-status" role="status">No photos have been published yet.</p>
+<p>Been on the air from a park? Add your photos when you <a href="/log-upload/">upload your log</a>.</p>
+<section id="gallery" data-feed="{% if site.uploaderUrl %}{{ site.uploaderUrl }}/photos.json{% endif %}" hidden>
+  <h2>Sent in with logs</h2>
   <ul class="gallery"></ul>
-</div>
+</section>
+<section>
+  <h2>From past events</h2>
+  <ul class="gallery">
+    {%- for photo in carousel %}
+    <li><a href="/assets/img/carousel/{{ photo.file }}"><img srcset="{{ photo | srcset }}" sizes="(max-width: 40rem) 92vw, 21rem" src="/assets/img/carousel/{{ photo.file }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}"{% if loop.index > 3 %} loading="lazy"{% endif %}></a></li>
+    {%- endfor %}
+  </ul>
+</section>
 <script type="module" src="/assets/gallery.js"></script>
