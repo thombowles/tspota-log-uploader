@@ -36,16 +36,17 @@ These live outside this site and need their own yearly update:
 | What | Where |
 | --- | --- |
 | Contact details, links, addresses of the embedded forms | `src/_data/site.json` |
-| Menu | `src/_data/nav.json` |
+| Menu. An entry with `pages` shows them as tabs under the page title, and indented in the phone menu. Its own `url` has to be one of them | `src/_data/nav.json` |
 | This site's own address, for link previews on Facebook and elsewhere. Change it when the domain moves | `url` in `src/_data/site.json` |
-| Home page photos | `src/_data/carousel.json` and `src/assets/img/carousel/` |
+| Photos on the home page and the Photos page | `src/_data/carousel.json` and `src/assets/img/carousel/` |
 | Large photo at the top of the home page | the `photo` line in `src/index.njk` |
 | Logo | `src/assets/img/logo-small.png`, the one from tspota.org |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
+| Calendar events for the contest and the log deadline | `lib/calendar.js` (the dates come from `contest.json`) |
 | Redirects from old addresses | `src/_redirects` |
 | Caching, and what pages may load from other addresses | `lib/headers.js` |
 
-The build makes the smaller copies of the home page photos that visitors get.
+The build makes the smaller copies of these photos that visitors get.
 
 Pages may only load from this site and the addresses in `site.json`. Something
 new from elsewhere, such as an embedded video, is blocked until it is allowed in
@@ -58,10 +59,10 @@ sends files and shows the score. Logs are read and scored by the
 [uploader](../uploader/README.md), so contest rules never change here.
 
 Set `uploaderUrl` in `src/_data/site.json` to the log uploader Worker's address,
-with no slash at the end. That does three things: the Log Upload page shows
-its own form in place of the Apps Script one, Photos appears in the menu, and the
-Photos page shows the pictures approved in the uploader's admin page. The list is
-read each time someone opens the page, so approving a photo needs no change here.
+with no slash at the end. That does two things: the Log Upload page shows its own
+form in place of the Apps Script one, and the Photos page shows the pictures
+approved in the uploader's admin page, above the ones from past events. The list
+is read each time someone opens the page, so approving a photo needs no change here.
 
 ### Registration, scheduled activations and certificates
 

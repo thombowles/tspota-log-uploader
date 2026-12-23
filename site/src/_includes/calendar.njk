@@ -1,0 +1,5 @@
+<div class="calendar"{% if calendarPhase %} data-phase="{{ calendarPhase }}"{% endif %}>
+  <p>Add to calendar</p>
+  <a class="button secondary" href="{{ contest | googleCalendarLink(site) }}">Google Calendar</a>
+  <a class="button secondary" href="/tspota.ics">Apple or Outlook</a>
+</div>
