@@ -333,19 +333,23 @@ check again before relying on them.
 | D1 row size | 2 MB | A log file can be up to 1.5 MB, a photo about 1.1 MB after scaling |
 | D1 rows written | 100,000 a day | A handful per submission |
 
-CPU is the one to watch. Measured on Cloudflare in December 2026 with the
-[contest rehearsal](../rehearsal/README.md):
+CPU is the one to watch. Measured on Cloudflare on December 23, 2026, in three
+runs of the [contest rehearsal](../rehearsal/README.md). The same work took up
+to twice as long in one run as in another, so each figure is the middle value of
+the fastest and the slowest run, then the highest seen:
 
 | Request | CPU |
 | --- | --- |
-| Uploading or submitting a typical log | 2 ms, at most 7 ms |
-| Uploading a photo | 6 ms, at most 9 ms |
-| Uploading the largest log of the 2026 contest (600 KB) | 11–14 ms |
-| Uploading a log of the largest size allowed (1.5 MB, 8,500 QSOs) | 47–55 ms |
+| Uploading a typical log | 1–4 ms, at most 15 ms |
+| Submitting a typical entry | 2–6 ms, at most 23 ms |
+| Uploading a photo | 5–12 ms, at most 17 ms |
+| Uploading a log as large as the largest of 2026 (600 KB) | 7–20 ms, at most 23 ms |
+| Uploading a log of the largest size allowed (1.5 MB, 8,500 QSOs) | 40–85 ms, at most 95 ms |
 
-Cloudflare lets a Worker run over now and then, and stops it only when it does
-so all the time. In the rehearsal it answered every one of the large logs, 35
-in a row, with the right score. If it ever does stop one, the
+So some requests go over 10 ms. Cloudflare says it allows that now and then, and
+stops a Worker that does it all the time. In the rehearsals, with hundreds of
+requests over the limit, it never stopped one, and every score was right.
+If it ever does stop one, the
 upload fails with a Cloudflare error; the remedies are to split the log into
 smaller files, or to move to the paid plan, which raises the limit.
 
