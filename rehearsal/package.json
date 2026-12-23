@@ -1,0 +1,12 @@
+{
+  "name": "tspota-rehearsal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "rehearse": "node rehearse.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

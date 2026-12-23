@@ -32,20 +32,26 @@ export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-export const texasTime = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short' });
+// Made once: making one takes far longer than using it, and a page can show
+// hundreds of times. Asking a Date for its local time makes a new one each time.
+const texas = (options) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', ...options });
+const DAY_AND_TIME = texas({ dateStyle: 'medium', timeStyle: 'short' });
+const DAY = texas();
+const TIME = texas({ timeStyle: 'short' });
+const NUMBER = new Intl.NumberFormat('en-US');
+
+export const texasTime = (iso) => DAY_AND_TIME.format(new Date(iso));
 
 // "Today, 4:13 PM" or "Dec 21, 2026, 4:13 PM", in Texas.
 export function when(iso) {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return 'Not recorded';
-  const day = (ms) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
-  if (day(time) !== day(Date.now())) return texasTime(iso);
-  return `Today, ${new Date(time).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', timeStyle: 'short' })}`;
+  return DAY.format(time) === DAY.format(Date.now()) ? `Today, ${TIME.format(time)}` : texasTime(iso);
 }
 
 export const utc = (iso) => (iso ? `${String(iso).replace('T', ' ').slice(0, 19)}Z` : 'Not recorded');
 
-export const number = (n) => Number(n).toLocaleString('en-US');
+export const number = (n) => NUMBER.format(Number(n));
 
 export const count = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
 

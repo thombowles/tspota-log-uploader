@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: [site, uploader, registration, certificates]
+        folder: [site, uploader, registration, certificates, rehearsal]
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
