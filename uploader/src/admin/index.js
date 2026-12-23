@@ -17,6 +17,7 @@
 //   POST /admin/photos/:id             publish, skip or take down a photo
 //   GET  /admin/certificates           years with certificates          certificates.js
 //   POST /admin/certificates/year, /admin/certificates/import
+//   GET  /admin/support, POST /admin/support  a pasted email: records and a draft reply  support.js
 //   GET  /admin/activity               uploads, errors, score changes   activity.js
 //   GET  /admin/settings               contest dates and park list      settings.js
 //   POST /admin/settings, /admin/parks, /admin/parks/update
@@ -42,6 +43,7 @@ import { reportsPage } from './reports.js';
 import {
   saveParks, saveSettings, settingsPage, updateParksNow,
 } from './settings.js';
+import { supportAnswer, supportPage } from './support.js';
 import { signIn } from './signin.js';
 
 export async function handleAdmin(request, workerEnv, url) {
@@ -65,6 +67,7 @@ export async function handleAdmin(request, workerEnv, url) {
     if (section === 'file') return fileDownload(env, id);
     if (section === 'reports') return reportsPage(env, url, id);
     if (section === 'photos') return photosPage(env, url);
+    if (section === 'support') return supportPage(env, url);
     if (section === 'activity') return activityPage(env, url);
     if (section === 'backups') return id ? backupDownload(env, id) : backupsPage(env, url);
     if (section === 'admins') return adminsPage(env, url);
@@ -75,6 +78,7 @@ export async function handleAdmin(request, workerEnv, url) {
     // was posted from this site and not from a page somewhere else.
     if (request.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
     const form = await request.formData();
+    if (section === 'support') return supportAnswer(env, url, form);
     if (section === 'admins') return saveAdmins(env, form);
     if (section === 'settings') return saveSettings(env, form);
     if (section === 'parks') return id === 'update' ? updateParksNow(env) : saveParks(env, form);

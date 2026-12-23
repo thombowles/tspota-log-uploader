@@ -88,6 +88,18 @@ function notFound() {
   return new Response('Not found', { status: 404 });
 }
 
+// `reasons` comes from countReasons.
+export const rejectedTable = (reasons) => (reasons.length === 0 ? '' : table([
+  { name: 'Why', value: ([reason]) => explain(reason).why },
+  { name: 'QSOs', cls: 'number', value: ([, n]) => number(n) },
+  { name: 'What they can do', value: ([reason]) => explain(reason).fix },
+], reasons, '', 'QSOs that did not count'));
+
+export const eventTable = (events) => table([
+  { name: 'When', cls: 'nowrap', value: (e) => when(e.at) },
+  { name: 'What', value: (e) => [e.file_name, e.message].filter(Boolean).join(': ') },
+], events, 'Nothing in the last 90 days.', 'What happened');
+
 export async function submissionPage(env, url, id) {
   const checked = await rescore(env, id);
   if (!checked) return notFound();
@@ -143,11 +155,7 @@ ${check}
 
 ${s.invalid_qso_count > 0 ? `<h2>${count(s.invalid_qso_count, 'QSO')} did not count</h2>` : ''}
 ${s.invalid_qso_count === 0 && s.total_valid_qsos > 0 ? '<h2>Every QSO counted</h2>' : ''}
-${reasons.length > 0 ? table([
-    { name: 'Why', value: ([reason]) => explain(reason).why },
-    { name: 'QSOs', cls: 'number', value: ([, n]) => number(n) },
-    { name: 'What they can do', value: ([reason]) => explain(reason).fix },
-  ], reasons, '', 'QSOs that did not count') : ''}
+${rejectedTable(reasons)}
 ${reasons.reduce((sum, [, n]) => sum + n, 0) > s.invalid_qso_count ? '<p class="note">Some QSOs have more than one reason.</p>' : ''}
 ${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file_errors)}</pre>` : ''}
 
@@ -162,10 +170,7 @@ ${s.file_errors ? `<h2>Files that could not be read</h2><pre>${escapeHtml(s.file
 <textarea id="reply" rows="16" readonly aria-label="Reply to ${escapeHtml(s.callsign)}">${escapeHtml(replyText(s, reasons, canResend))}</textarea></details>
 
 <h2>What happened</h2>
-${table([
-    { name: 'When', cls: 'nowrap', value: (e) => when(e.at) },
-    { name: 'What', value: (e) => [e.file_name, e.message].filter(Boolean).join(': ') },
-  ], events.results, 'Nothing in the last 90 days.', 'What happened')}
+${eventTable(events.results)}
 ${events.results.length > 0 ? `<p><a href="/admin/activity?callsign=${encodeURIComponent(s.callsign)}">All activity from this station</a></p>` : ''}
 
 <h2>Everything recorded</h2>
