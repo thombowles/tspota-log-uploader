@@ -12,7 +12,7 @@ Change these, then run `npm test`. Page wording rarely needs to change.
 | --- | --- |
 | Contest year, start and end (UTC), log deadline, date the rules last changed | `src/_data/contest.json` |
 | Rules wording | `src/rules.md` |
-| Parks that count | `src/_data/parks.json` |
+| Parks that count, and where they are | `src/_data/parks.json`. References, names and positions are POTA's: <https://api.pota.app/location/parks/US-TX> |
 | Scores: add the new year at the top of the list | `src/_data/scores.json` |
 
 Every page that shows the contest year or dates, the rules included, takes them
@@ -51,6 +51,14 @@ The build makes the smaller copies of these photos that visitors get.
 Pages may only load from this site and the addresses in `site.json`. Something
 new from elsewhere, such as an embedded video, is blocked until it is allowed in
 `lib/headers.js`.
+
+### Park map
+
+The map (`src/park-map.njk`, `src/assets/park-map.js`, `src/assets/texas-map.js`)
+shows the parks in `parks.json` and the registrations. It is drawn with
+[Leaflet](https://leafletjs.com) from the Census Bureau's boundaries, both copied
+into the site by the build (`lib/texas.js`), so it needs no map service, account
+or key.
 
 ### Log uploader and entrants' photos
 
