@@ -10,7 +10,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "tspota-rehearsal", "database_id": "d2645a7b-74d8-40b4-a44c-518589538dd4" }
   ],
-  "kv_namespaces": [{ "binding": "BACKUPS", "id": "3dacaf0512e64b8ea269fea91addd644" }],
+  "kv_namespaces": [{ "binding": "BACKUPS", "id": "f2fc8193adb3471ca476c4345f656fcd" }],
   "triggers": { "crons": [] },
   "vars": {
     "CONTEST_START_UTC": "2027-04-17 00:00:00",

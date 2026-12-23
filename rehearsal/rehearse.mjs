@@ -75,10 +75,6 @@ export async function rehearse(send, { origin, key, plan = FULL }) {
   async function empty() {
     const tables = (await sql(["SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'"])).data || [];
     if (tables.length > 0) await sql(tables.map(({ name }) => `DROP TABLE "${name}"`));
-    await pause();
-    let cursor = '';
-    do cursor = (await post('set-up', `/rehearsal/empty-backups?cursor=${encodeURIComponent(cursor)}`)).data;
-    while (cursor);
   }
 
   // Sends one entry the way the form does, and checks the score that comes back.
@@ -262,7 +258,7 @@ async function deploy(key) {
   const secrets = path.join(folder, 'secrets.json');
   try {
     fs.writeFileSync(secrets, JSON.stringify({ ADMIN_PASSWORD: key }), { mode: 0o600 });
-    const output = execFileSync('npx', ['wrangler', 'deploy', '--secrets-file', secrets], { cwd: here('.'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+    const output = execFileSync('npx', ['wrangler', 'deploy', '--secrets-file', secrets, '--var', `RUN:${Date.now()}`], { cwd: here('.'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
     console.log(output);
     return output.match(/https:\/\/\S+\.workers\.dev/)[0];
   } finally {

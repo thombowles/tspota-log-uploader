@@ -41,8 +41,8 @@ KV writes. Because of the KV writes, stop at three runs a day.
 | `wrangler.jsonc` | The copy's own database and storage |
 
 Each run makes up a key and deploys the copy with it. Without the key the copy
-answers nothing, so between runs it is closed. The database and storage are
-emptied before and after.
+answers nothing, so between runs it is closed. The database is emptied before
+and after; the stored backups expire after a day.
 
 `npm test` does a small run on a local database. When a live Worker gets a new
 binding, or there is a new Worker or page, add it here too. What runs only in the

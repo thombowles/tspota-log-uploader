@@ -21,7 +21,7 @@ test('the test copy shares nothing with the live Workers', () => {
 test('a small rehearsal runs through without problems', async () => {
   const platform = await getPlatformProxy({ configPath: file('wrangler.jsonc'), persist: false });
   try {
-    const env = { ...platform.env, ADMIN_PASSWORD: 'key' };
+    const env = { ...platform.env, ADMIN_PASSWORD: 'key', RUN: 'test' };
     const send = (request) => worker.fetch(request, env, platform.ctx);
     const origin = 'https://rehearsal.example';
     assert.equal((await send(new Request(`${origin}/admin`))).status, 404);
