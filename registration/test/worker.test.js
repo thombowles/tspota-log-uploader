@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
 
 import worker from '../src/index.js';
+import { onTheAir } from '../src/spots.js';
 
 const ORIGIN = 'https://register.example';
 const YEAR = new Date().getUTCFullYear() + 1;
@@ -89,6 +90,43 @@ test('a flood of registrations from one visitor is stopped', async () => {
   const send = () => worker.fetch(new Request('https://registration.example/api/register', { method: 'POST', body: 'null' }), limited);
   for (let i = 0; i < 10; i++) assert.equal((await send()).status, 400);
   assert.equal((await send()).status, 429);
+});
+
+test('stations on the air come from POTA only during the contest', async () => {
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('contest_start', ?)").bind(`${YEAR}-04-17 00:00:00`),
+    env.DB.prepare("INSERT INTO parks (reference) VALUES ('US-3001'), ('US-3002')"),
+  ]);
+  const spot = (activator, reference, time, more = {}) => ({
+    activator, reference, spotTime: `${YEAR}-04-17T${time}`, name: 'Alpha State Park', frequency: '14285', mode: 'SSB', comments: 'hi', invalid: null, ...more,
+  });
+  let asked = 0;
+  const pota = async () => {
+    asked++;
+    return Response.json([
+      spot('W5AAA', 'US-3001', '12:00:00', { frequency: '7200' }), spot('W5AAA', 'US-3001', '12:05:00'),
+      spot('W5BBB', 'US-3002', '12:10:00', { frequency: '14074.5', mode: 'FT8' }),
+      spot('W5CCC', 'US-3001', '12:00:00'), spot('W5CCC', 'US-3001', '12:20:00', { comments: 'QRT, thanks' }),
+      spot('W5DDD', 'US-3001', '12:00:00', { invalid: true }), spot('W1AW', 'US-0001', '12:00:00'),
+    ]);
+  };
+  const at = (time) => Date.parse(`${YEAR}-04-${time}Z`);
+
+  assert.deepEqual(await onTheAir(env, at('16T23:59:59'), pota), { phase: 'before' });
+  assert.deepEqual(await onTheAir(env, at('19T00:00:00'), pota), { phase: 'after' });
+  assert.equal(asked, 0);
+  assert.deepEqual(await onTheAir(env, at('17T12:30:00'), pota), {
+    phase: 'during', at: `${YEAR}-04-17T12:30:00.000Z`, spots: [
+      { call: 'W5BBB', reference: 'US-3002', park: 'Alpha State Park', kHz: 14074.5, mode: 'FT8', at: `${YEAR}-04-17T12:10:00Z` },
+      { call: 'W5AAA', reference: 'US-3001', park: 'Alpha State Park', kHz: 14285, mode: 'SSB', at: `${YEAR}-04-17T12:05:00Z` },
+    ],
+  });
+  for (const broken of [async () => new Response('', { status: 500 }), async () => { throw new TypeError('no network'); }]) {
+    assert.deepEqual(await onTheAir(env, at('17T12:30:00'), broken), { phase: 'during', failed: true });
+  }
+  // The only answer that may be kept, and only for a minute.
+  assert.equal((await call('/spots.json')).headers.get('cache-control'), 'public, max-age=60');
+  assert.equal((await call('/activations.json')).headers.get('cache-control'), 'no-store');
 });
 
 test('the old admin addresses lead to the new ones', async () => {

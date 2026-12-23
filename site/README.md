@@ -60,6 +60,13 @@ shows the parks in `parks.json` and the registrations. It is drawn with
 into the site by the build (`lib/texas.js`), so it needs no map service, account
 or key.
 
+### On the air now
+
+`src/on-the-air.njk` lists the stations spotted at POTA from the contest's parks.
+It reads the registration Worker's `/spots.json`, which follows the contest dates set
+on the uploader's admin site, so changing those there for a rehearsal turns the page
+on.
+
 ### Log uploader and entrants' photos
 
 The form (`src/_includes/log-upload-form.njk`, `src/assets/log-upload.js`) only

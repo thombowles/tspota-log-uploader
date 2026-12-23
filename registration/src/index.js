@@ -5,11 +5,13 @@
 //   POST /api/register      body: JSON form fields
 //   GET  /activations.json  the scheduled activations: { year, columns, rows }
 //   GET  /activations.csv   the same, as CSV
+//   GET  /spots.json        who is on the air now, during the contest: see spots.js
 //   /admin...               moved to the log uploader's admin site
 
 import { activationsCsv, activationsJson } from './activations.js';
 import { withinLimit } from './limits.js';
 import { listParks, register } from './registrations.js';
+import { KEEP_SECONDS, onTheAir } from './spots.js';
 import { UserError } from './errors.js';
 
 const MAX_FORM_BYTES = 32_000;
@@ -27,6 +29,9 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method === 'GET' && url.pathname === '/activations.json') return json(await activationsJson(env));
       if (request.method === 'GET' && url.pathname === '/activations.csv') return await activationsCsv(env);
+      if (request.method === 'GET' && url.pathname === '/spots.json') {
+        return json(await onTheAir(env), 200, `public, max-age=${KEEP_SECONDS}`);
+      }
       if (request.method === 'GET' && url.pathname === '/api/parks') return json(await listParks(env));
       if (request.method === 'POST' && url.pathname === '/api/register') {
         if (!(await withinLimit(env.REGISTER_LIMIT, request, 'register'))) {
@@ -43,10 +48,10 @@ export default {
   },
 };
 
-function json(body, status = 200) {
+function json(body, status = 200, cache = 'no-store') {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, ...CORS },
   });
 }
 

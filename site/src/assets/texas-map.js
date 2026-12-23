@@ -53,6 +53,7 @@ export async function texasMap(element, parks, onChoose) {
   }));
   const styles = {
     open: { radius: 5, color: css('--copper'), weight: 2, fillColor: '#fff', fillOpacity: 1 },
+    quiet: { radius: 3, color: '#8a8371', weight: 1, fillColor: '#fff', fillOpacity: 1 },
     claimed: { radius: 8, color: '#fff', weight: 1.5, fillColor: css('--green-mid'), fillOpacity: 1 },
   };
 
@@ -70,7 +71,7 @@ export async function texasMap(element, parks, onChoose) {
   });
 
   return {
-    // `looks` is a Map of reference -> 'open' or 'claimed'. Others are not shown.
+    // `looks` is a Map of reference -> 'open', 'claimed' or 'quiet'. Others are not shown.
     show(looks) {
       for (const [ref, { pin }] of pins) {
         const look = looks.get(ref);
