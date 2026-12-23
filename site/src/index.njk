@@ -38,6 +38,7 @@ plain: true
   <div><dt>Ends</dt><dd>{{ dates.end.date }}, {{ dates.end.time }}</dd><dd>{{ dates.end.utc }}</dd></div>
   <div><dt>Logs due</dt><dd>{{ dates.deadline }}</dd></div>
 </dl>
+{% set calendarPhase = "before" %}{% include "calendar.njk" %}
 
 <section class="wrap centered">
   <h2>What is TSPOTA?</h2>

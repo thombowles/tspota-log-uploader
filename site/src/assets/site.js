@@ -15,7 +15,7 @@ if (phases) {
   if (now < time("start")) phase = "before";
   else if (now < time("end")) phase = "during";
   else if (now < time("deadline")) phase = "logs";
-  for (const box of phases.querySelectorAll("[data-phase]")) box.hidden = box.dataset.phase !== phase;
+  for (const box of document.querySelectorAll("[data-phase]")) box.hidden = box.dataset.phase !== phase;
   const days = (until) => {
     const left = Math.floor((time(until) - now) / 86_400_000);
     return left === 0 ? "Less than a day" : `${left} ${left === 1 ? "day" : "days"}`;

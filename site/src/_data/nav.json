@@ -6,6 +6,13 @@
   { "text": "Register", "url": "/register/" },
   { "text": "Activations", "url": "/scheduled-activations/" },
   { "text": "Log Upload", "url": "/log-upload/" },
-  { "text": "Scores", "url": "/scores/" },
-  { "text": "FAQ", "url": "/faq/" }
+  {
+    "text": "Scores", "url": "/scores/",
+    "pages": [
+      { "text": "Scores", "url": "/scores/" },
+      { "text": "Certificates", "url": "/scores/certificate-download/" }
+    ]
+  },
+  { "text": "FAQ", "url": "/faq/" },
+  { "text": "Photos", "url": "/photos/" }
 ]

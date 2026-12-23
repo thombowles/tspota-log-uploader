@@ -3,6 +3,7 @@ import { makePhotos, srcset } from "./lib/photos.js";
 import { headers } from "./lib/headers.js";
 import site from "./src/_data/site.json" with { type: "json" };
 import { IdAttributePlugin } from "@11ty/eleventy";
+import { calendarFile, googleCalendarLink } from "./lib/calendar.js";
 import { central, contestDates, logDeadlineUtc } from "./lib/dates.js";
 
 export default function (config) {
@@ -40,8 +41,13 @@ export default function (config) {
     config.addPassthroughCopy({ [`node_modules/${source}`]: `assets/pdf/${name}` });
   }
 
+  // The menu entry a page belongs to: its own, or the one that lists it.
+  config.addFilter("navSection", (nav, url) =>
+    nav.find((item) => item.url === url || item.pages?.some((page) => page.url === url)));
   config.addFilter("contestDates", contestDates);
   config.addFilter("logDeadlineUtc", logDeadlineUtc);
+  config.addFilter("calendarFile", calendarFile);
+  config.addFilter("googleCalendarLink", googleCalendarLink);
   config.addFilter("centralDate", central);
   config.addFilter("number", (n) => n.toLocaleString("en-US"));
   config.addFilter("srcset", (photo) => srcset(photo, "/assets/img/carousel"));
