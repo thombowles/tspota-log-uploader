@@ -196,3 +196,12 @@ test("only a log with something to fix asks for attention", async () => {
   assert.equal(check(qso("W5AAA").replace("20300413", "20290413")), true);
   assert.equal(check(), true);
 });
+
+test("every color has a dark version, apart from the logo's", () => {
+  const names = (file) => {
+    const rule = readFileSync(join(root, "src/assets", file), "utf8").match(/:root \{(.*?)\n\}/s)[1];
+    return [...rule.matchAll(/^ {2}(--[\w-]+):/gm)].map(([, name]) => name).sort();
+  };
+  const logo = ["--green", "--green-mid", "--star"];
+  assert.deepEqual(names("dark.css"), names("style.css").filter((name) => !logo.includes(name)));
+});

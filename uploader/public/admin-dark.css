@@ -1,0 +1,22 @@
+/* Dark mode, in the website's colors (site/src/assets/dark.css). Loaded after
+   admin-style.css; admin-theme.js decides when it counts. */
+:root {
+  color-scheme: dark;
+  --page: #121a17;
+  --paper: #18221e;
+  --sand: #22302b;
+  --line: #34443e;
+  --edge: #7c8b85;
+  --text: #e4e7e2;
+  --muted: #a9b4ae;
+  --heading: #efe6c8;
+  --link: #8fcfb5;
+  --button: #2b7460;
+  --button-hover: #327d69;
+  --outline: #5fa48f;
+  --copper: #d19a66;
+  --alert: #f0a268;
+  --good: #6cc392;
+  --notice-line: #8f7634;
+  --notice-paper: #2e2712;
+}

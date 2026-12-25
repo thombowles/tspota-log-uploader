@@ -76,6 +76,7 @@ export async function page(env, title, tab, url, body, { alerts } = {}) {
 ${BRAND}
 <form class="find" role="search" action="/admin/find"><input type="search" name="q" placeholder="Find a callsign, name or email" aria-label="Find a callsign, name or email"
   value="${tab === '' ? escapeHtml(url.searchParams.get('q')) : ''}" required autocapitalize="off" spellcheck="false"><button type="submit">Find</button></form>
+${THEME_BUTTON}
 </header>
 <nav id="menu" aria-label="Admin">
 ${menu(tab, url, counts)}
@@ -96,6 +97,7 @@ export function barePage(title, body, status) {
   return htmlDocument(title, `<body class="bare">
 <header>
 ${BRAND}
+${THEME_BUTTON}
 </header>
 <main id="main">
 <h1>${escapeHtml(title)}</h1>
@@ -105,6 +107,7 @@ ${body}
 }
 
 const BRAND = '<a class="brand" href="/admin"><img src="/admin-logo.png" alt="" width="395" height="442"> TSPOTA admin</a>';
+const THEME_BUTTON = '<button class="theme-button" type="button" title="Dark mode" aria-label="Dark mode" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg></button>';
 
 function htmlDocument(title, body, status = 200) {
   const html = `<!DOCTYPE html>
@@ -116,6 +119,8 @@ function htmlDocument(title, body, status = 200) {
 <title>${escapeHtml(title)} – TSPOTA admin</title>
 <link rel="icon" href="/admin-logo.png">
 <link rel="stylesheet" href="/admin-style.css">
+<link rel="stylesheet" href="/admin-dark.css" id="dark" media="screen and (prefers-color-scheme: dark)">
+<script src="/admin-theme.js"></script>
 </head>
 ${body}
 </html>`;

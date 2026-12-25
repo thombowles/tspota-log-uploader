@@ -100,6 +100,10 @@ When updating a site that is already deployed, run `npm run db:remote` before
 at the top finds a station by callsign, name or email address. Entries are kept per contest year, taken from the contest dates, and only the latest
 submission from each station counts.
 
+The pages follow the device's light or dark setting, and the half circle at the top
+switches. In `public/admin-style.css`, write colors by name, such as `var(--paper)`,
+and both work; the dark ones are in `public/admin-dark.css`.
+
 - **Overview**: where the contest stands, and what is waiting for someone: contest
   dates still set for last year, photos to review, stations whose upload failed in
   the last two weeks and who sent nothing since, late backups. The menu shows how

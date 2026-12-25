@@ -14,6 +14,8 @@
   <meta name="theme-color" content="#12382f">
   <link rel="icon" href="/assets/img/logo-small.png">
   <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/dark.css" id="dark" media="screen and (prefers-color-scheme: dark)">
+  <script src="/assets/theme.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
@@ -37,6 +39,7 @@
         {%- endfor %}
       </ul>
     </nav>
+    <button class="theme-button" type="button" title="Dark mode" aria-label="Dark mode" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg></button>
   </header>
 
   <main id="main">
