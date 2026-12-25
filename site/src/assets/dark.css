@@ -1,0 +1,26 @@
+/* Dark mode. Loaded after style.css; theme.js decides when it counts. */
+:root {
+  color-scheme: dark;
+  --paper: #121a17;
+  --sand: #1d2925;
+  --line: #34443e;
+  --edge: #7c8b85;
+  --text: #e4e7e2;
+  --muted: #a9b4ae;
+  --heading: #efe6c8;
+  --link: #8fcfb5;
+  --button: #2b7460;
+  --button-hover: #327d69;
+  --outline: #5fa48f;
+  --copper: #d19a66;
+  --focus: #7db5ff;
+  --error: #ffb4ab;
+  --error-line: #f2867c;
+  --error-paper: #3a1c19;
+  --good-line: #4f8a6c;
+  --good-paper: #17301f;
+  --map-sea: #0e1513;
+  --map-land: #1d2925;
+  --map-line: #34443e;
+  --map-text: #a9b4ae;
+}

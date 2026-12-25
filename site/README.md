@@ -42,6 +42,7 @@ These live outside this site and need their own yearly update:
 | Large photo at the top of the home page | the `photo` line in `src/index.njk` |
 | Logo | `src/assets/img/logo-small.png`, the one from tspota.org |
 | Look | `src/assets/style.css`, `src/_includes/layout.njk` |
+| Dark mode colors. Write colors in `style.css` by name, such as `var(--paper)`, and both modes work | `src/assets/dark.css` |
 | Calendar events for the contest and the log deadline | `lib/calendar.js` (the dates come from `contest.json`) |
 | Redirects from old addresses | `src/_redirects` |
 | Caching, and what pages may load from other addresses | `lib/headers.js` |

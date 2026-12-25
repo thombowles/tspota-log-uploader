@@ -1,12 +1,11 @@
 // A map of Texas with a pin for each park. It is drawn from our own files, so
-// visitors' browsers ask no map service for anything.
+// visitors' browsers ask no map service for anything. Its colors are style.css's,
+// by name, so they follow dark mode.
 
 const TEXAS = [[25.8, -106.7], [36.55, -93.5]];
 const NEAR = 24; // How far from a pin, in pixels, a tap still counts.
 const TOO_CLOSE = 14; // Pins nearer to each other than this can't be told apart.
 const CLOSE_ZOOM = 9;
-
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // `parks` is [{ ref, name, lat, lon }]. `onChoose(park)` is called for a tapped pin.
 export async function texasMap(element, parks, onChoose) {
@@ -26,9 +25,9 @@ export async function texasMap(element, parks, onChoose) {
   map.createPane('land').style.zIndex = 200;
   map.createPane('cities').style.zIndex = 300;
   const area = (shape, style) => L.geoJSON(shape, { pane: 'land', interactive: false, style }).addTo(map);
-  for (const state of shapes.neighbors) area(state, { color: '#cfc8b6', weight: 1, fill: false });
-  area(shapes.texas, { color: css('--green'), weight: 2, fillColor: '#fff', fillOpacity: 1 });
-  area(shapes.counties, { color: '#e6e0d2', weight: 1 });
+  for (const state of shapes.neighbors) area(state, { color: 'var(--map-line)', weight: 1, fill: false });
+  area(shapes.texas, { color: 'var(--outline)', weight: 2, fillColor: 'var(--map-land)', fillOpacity: 1 });
+  area(shapes.counties, { color: 'var(--map-line)', weight: 1 });
   const fit = () => map.fitBounds(TEXAS, { animate: false, padding: [4, 4] });
   fit();
 
@@ -52,9 +51,9 @@ export async function texasMap(element, parks, onChoose) {
     return [park.ref, { park, pin, look: '' }];
   }));
   const styles = {
-    open: { radius: 5, color: css('--copper'), weight: 2, fillColor: '#fff', fillOpacity: 1 },
-    quiet: { radius: 3, color: '#8a8371', weight: 1, fillColor: '#fff', fillOpacity: 1 },
-    claimed: { radius: 8, color: '#fff', weight: 1.5, fillColor: css('--green-mid'), fillOpacity: 1 },
+    open: { radius: 5, color: 'var(--copper)', weight: 2, fillColor: 'var(--paper)', fillOpacity: 1 },
+    quiet: { radius: 3, color: 'var(--map-text)', weight: 1, fillColor: 'var(--paper)', fillOpacity: 1 },
+    claimed: { radius: 8, color: 'var(--paper)', weight: 1.5, fillColor: 'var(--link)', fillOpacity: 1 },
   };
 
   map.on('click', ({ containerPoint }) => {
